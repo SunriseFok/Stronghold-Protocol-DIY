@@ -1,0 +1,52 @@
+{
+  "band_fuxiao": {
+    "bandId": "band_fuxiao",
+    "sortId": 41,
+    "name": "拂晓",
+    "iconId": "icon_fuxiao",
+    "avatar": "/custom-assets/bands/band_fuxiao.png",
+    "modeTypeList": ["LOCAL", "SINGLE", "MULTI"],
+    "totalHp": 22,
+    "effectId": "aceffect_band_fuxiao",
+    "effectName": "拂晓",
+    "desc": "【拂晓】每回合前2次成功出售棋子时，出售返款等于该棋子对应的同名普通棋子在当前调度中心的购买标价（普通与精锐同价）",
+    "descRaw": "【拂晓】每回合前2次成功出售棋子时，出售返款等于该棋子对应的同名普通棋子在当前调度中心的购买标价（普通与精锐同价）",
+    "buffs": [
+      {
+        "key": "band_fuxiao_sell_normal_shop_price",
+        "bb": { "count": 2 },
+        "bbStr": {}
+      }
+    ],
+    "params": { "count": 2 },
+    "victorCount": 3,
+    "rewardModulus": 1,
+    "unlockDesc": null,
+    "bondIds": []
+  },
+  "band_yongye": {
+    "bandId": "band_yongye",
+    "sortId": 42,
+    "name": "永夜",
+    "iconId": "icon_yongye",
+    "avatar": "/custom-assets/bands/band_yongye.png",
+    "modeTypeList": ["LOCAL", "SINGLE", "MULTI"],
+    "totalHp": 28,
+    "effectId": "aceffect_band_yongye",
+    "effectName": "永夜",
+    "desc": "【永夜】每个盟约的永久层数首次达到50、100、150……时，随机获得1名第一盟约为该盟约、且等阶不超过当前调度中心等级的棋子（各盟约独立计数）",
+    "descRaw": "【永夜】每个盟约的永久层数首次达到50、100、150……时，随机获得1名第一盟约为该盟约、且等阶不超过当前调度中心等级的棋子（各盟约独立计数）",
+    "buffs": [
+      {
+        "key": "band_yongye_bond_layer_milestone_char",
+        "bb": { "step": 50, "count": 1 },
+        "bbStr": {}
+      }
+    ],
+    "params": { "step": 50, "count": 1 },
+    "victorCount": 3,
+    "rewardModulus": 1,
+    "unlockDesc": null,
+    "bondIds": []
+  }
+}
