@@ -870,6 +870,8 @@ export async function startServer(opts = {}) {
     const liveData = getCurrentData();
     const MERGED_DATA_ROUTES = {
       '/data/chess.json': 'chess',
+      '/data/bonds.json': 'bonds',
+      '/data/garrisons.json': 'garrisons',
       '/data/assets.json': 'assets',
       '/data/bands.json': 'bands',
       '/data/effects.json': 'effects',

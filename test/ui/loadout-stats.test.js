@@ -26,7 +26,7 @@ globalThis.fetch = async (url) => {
   }
 };
 
-const { statsPreview, LoadoutStats } = await import('../../public/js/screens/loadout.js');
+const { statsPreview, LoadoutStats, garrisonPreview, LoadoutGarrison } = await import('../../public/js/screens/loadout.js');
 const { ChessDetail, cardRangeGrid } = await import('../../public/js/ui/detailPanel.js');
 const { fmtNum, attackInterval } = await import('../../public/js/ui/gameLogic.js');
 const { data } = await import('../../public/js/data.js');
@@ -247,21 +247,50 @@ test('the 普通 / 精锐 toggle: 精锐 is the shown variant, the tabs say so, 
   assert.match(cap(lone), /^不含技能发动、装备、盟约等局内加成$/, 'nothing to point at without an elite');
 });
 
-test('place in the detail: after the skills, before the modules; the first .lo-seg stays the skill level toggle (e2e selector)', () => {
+test('place in the detail: after the skills, 局内数值, then 卫戍特质, before the modules; the first .lo-seg stays the skill level toggle (e2e selector)', () => {
   const src = read('public/js/screens/loadout.js');
   const detail = src.slice(src.indexOf('function Detail('), src.indexOf('// ---- filters'));
   const toggle = detail.indexOf('aria-label="技能等级"');
   const skills = detail.indexOf('aria-label="选择技能"');
   const stats = detail.indexOf('<${LoadoutStats} base=${chess}');
+  const garrison = detail.indexOf('<${LoadoutGarrison} m=${m} base=${chess}');
   const mods = detail.indexOf('<section class="lo-sec lo-sec--mod">');
-  assert.ok(toggle > 0 && skills > toggle && stats > skills && mods > stats, 'skills (and their level toggle) → 局内数值 → modules');
-  // one record resolution, shared with the card: chessLoadout, the card's block, trait and talent helpers — no stat arithmetic of its own
-  assert.match(src, /import \{ chessStatsBlock, traitText, chessTalents \} from '\.\.\/ui\/detailPanel\.js';/);
+  assert.ok(toggle > 0 && skills > toggle && stats > skills && garrison > stats && mods > garrison, 'skills → 局内数值 → 卫戍特质 → modules');
+  // one record resolution, shared with the card: chessLoadout, the card's block, trait, talent and garrison icon helpers — no stat arithmetic of its own
+  assert.match(src, /import \{ chessStatsBlock, traitText, chessTalents, garrisonTypeIconKey \} from '\.\.\/ui\/detailPanel\.js';/);
   assert.match(src, /import \{ chessLoadout \} from '\.\.\/ui\/gameLogic\.js';/);
+  assert.match(src, /useData\('chess', 'garrisons', 'bonds', 'assets', 'local'\)/);
   const fn = src.slice(src.indexOf('export function statsPreview'), src.indexOf('export function LoadoutStats'));
   assert.ok(!/composeStats|attr\b|maxHp|statsBase/.test(fn), 'no stat arithmetic in the screen');
   // the screen's own state: 精锐 by default, independent of the skill toggle's 普通
   assert.match(src, /const \[statLevel, setStatLevel\] = useState\('elite'\)/);
+});
+
+test('卫戍特质 (LoadoutGarrison): shows both 普通 and 精锐 primary garrisons with the trigger chip between 局内数值 and 模组', () => {
+  const { base, golden } = slot(INSIDE);
+  const pv = garrisonPreview(base, golden);
+  assert.ok(pv && pv.normal && pv.elite);
+  assert.equal(pv.normal.garrisonId, base.garrisonIds[0]);
+  assert.equal(pv.elite.garrisonId, golden.garrisonIds[0]);
+
+  const tree = LoadoutGarrison({ m: data.get('assets'), base, golden });
+  assert.equal(tree.props['aria-label'], '卫戍特质');
+  assert.ok(hasClass(tree, 'lo-sec--garrison'));
+  const typeChip = [...walk(tree)].find((n) => hasClass(n, 'lo-garrison__type'));
+  assert.ok(typeChip && textOf(typeChip).includes(pv.head.eventTypeDesc));
+  const rows = kitRows(tree);
+  assert.deepEqual(rows.map((r) => r.k), ['普通', '精锐']);
+  assert.equal(rows[0].text, pv.normal.descRaw || pv.normal.desc);
+  assert.equal(rows[1].text, pv.elite.descRaw || pv.elite.desc);
+
+  // multi-garrison operator (耀骑士临光): takes only garrisonIds[0] (the full visible description, not internal sub-clauses)
+  const nearl = slot('chess_char_6_17_a');
+  const nearlRows = kitRows(LoadoutGarrison({ m: data.get('assets'), base: nearl.base, golden: nearl.golden }));
+  assert.equal(nearlRows.length, 2);
+  assert.ok(!nearlRows[0].text.includes('【145】'));
+
+  // no garrison → renders null cleanly
+  assert.equal(LoadoutGarrison({ base: { ...base, garrisonIds: [] }, golden: null }), null);
 });
 
 test('css: the section reuses the card\'s .dstats / .drange / .rgrid, sized for the overlay with px floors (readable at 1 rem = 40 px), the range box may wrap under the numbers', () => {

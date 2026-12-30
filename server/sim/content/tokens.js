@@ -1554,3 +1554,25 @@ export function install(battle) {
 }
 
 export function registerMeta(registry) {} // no prep-side effects: token pieces are handled by the match
+
+export const COUNTDOWN_SUMMONS = Object.freeze(new Set([
+  TOKEN_IDS.healDrone, TOKEN_IDS.curseDoll, TOKEN_IDS.seaborn,
+  'token_10009_weedy_cannon', 'token_10034_ray_sndbst', 'token_10026_bgsnow_subbow', 'token_10054_phatm2_encdool',
+]));
+const COUNTDOWN_KEY = 'token:countdown';
+
+/**
+ * A countdown summon's life on the field starts (COUNTDOWN_SUMMONS; call it from the `deploy` hook of each deployment,
+ * where its kit schedules its withdrawal): `seconds` from now its bar is empty. It holds 无敌 and 禁疗 from then on. A
+ * summon that is not a countdown one is left alone (false).
+ */
+export function startCountdown(battle, unit, seconds) {
+  const s = num(seconds, 0);
+  if (!unit || !COUNTDOWN_SUMMONS.has(unit.defId) || !(s > 0)) return false;
+  unit.countdown = { from: battle.time, until: battle.time + s };
+  if (!unit.findBuff(COUNTDOWN_KEY)) battle.addBuff(unit, { key: COUNTDOWN_KEY, flags: { invulnerable: true, noHeal: true, healFree: true }, persist: true, allowDead: true });
+  return true;
+}
+
+
+export { isVersionData, gameData } from './support/index.js';

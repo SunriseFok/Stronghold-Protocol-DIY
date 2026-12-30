@@ -67,10 +67,15 @@ function wrap(registry, key, hooks) {
 }
 
 export function registerMeta(registry) {
+  const hasBuff = (key, buffKey) => {
+    // Only wrap when the default-key item actually uses this legacy buff key; guicheng items use their own buff keys in builtinMeta.js
+    return (ctx, itemId) => !!buffP(ctx, itemId, buffKey);
+  };
   // 紧急调度券 — use_equip_reward_random_char_chess_in_shop {count}
-  wrap(registry, 'chess_item_2_02_e', () => ({
+  wrap(registry, 'chess_item_2_02_e', (base) => ({
     onEquip(ctx, ev) {
-      const p = buffP(ctx, ev.item && ev.item.id, 'use_equip_reward_random_char_chess_in_shop') || {};
+      const p = buffP(ctx, ev.item && ev.item.id, 'use_equip_reward_random_char_chess_in_shop');
+      if (!p) { if (typeof base.onEquip === 'function') base.onEquip.call(base, ctx, ev); return; }
       const n = Math.max(1, int(p.count, 1));
       const tried = new Set();
       for (let k = 0; k < n; k++) {
@@ -86,9 +91,10 @@ export function registerMeta(registry) {
   }));
 
   // 寻呼模块 — use_equip_reward_special_goods_char_chess {refresh_cnt, choice_cnt}
-  wrap(registry, 'chess_item_4_01_e', () => ({
+  wrap(registry, 'chess_item_4_01_e', (base) => ({
     onEquip(ctx, ev) {
-      const p = buffP(ctx, ev.item && ev.item.id, 'use_equip_reward_special_goods_char_chess') || {};
+      const p = buffP(ctx, ev.item && ev.item.id, 'use_equip_reward_special_goods_char_chess');
+      if (!p) { if (typeof base.onEquip === 'function') base.onEquip.call(base, ctx, ev); return; }
       const n = Math.max(1, int(p.refresh_cnt, 3));
       const bonds = new Set(ctx.pieceBonds(ev.target.uid));
       const maxTier = ctx.shopLevel();
@@ -102,6 +108,7 @@ export function registerMeta(registry) {
       if (ids.length) ctx.offerChess(ids, { source: 'item' });
     },
   }));
+  void hasBuff;
 
   // 教鞭 / “神秘顾客” — trap_create_self_choice {choice_event}: 教鞭 a 战术特训 card, “神秘顾客” a band bounty (enemyeffect_b_*)
   for (const [key, family] of [['chess_item_6_03_m', isTraining], ['chess_item_6_01_m', isBandBounty]]) {

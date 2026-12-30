@@ -1,6 +1,4 @@
 {
   "enabled": true,
-  "testBench": [
-    { "chessId": "chess_custom_demo_a", "count": 1 }
-  ]
+  "testBench": []
 }

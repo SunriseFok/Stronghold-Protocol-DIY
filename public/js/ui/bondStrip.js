@@ -65,9 +65,11 @@ export function BondStrip({ bonds, layersDisabled = false, onOpen, openId = null
         </div>`;
       }
       const next = nextThreshold(b.count ?? 0, th);
+      const tempLayers = Number.isFinite(b.tempLayers) && b.tempLayers > 0 ? b.tempLayers : 0;
+      const total = (b.layers ?? 0) + tempLayers;
       return html`<div key=${b.bondId} role="listitem" data-bond=${b.bondId} data-harmony=${b.harmony > 0 ? b.harmony : null}
-          class=${cx('bslot', b.active && 'is-active', openId === b.bondId && 'is-open')}>
-        <${BondDisc} name=${rec?.name || b.bondId} icon=${bondIconUrl(m, b.bondId)} layers=${b.layers ?? 0}
+          class=${cx('bslot', b.active && 'is-active', tempLayers > 0 && 'has-temp-layers', openId === b.bondId && 'is-open')}>
+        <${BondDisc} name=${rec?.name || b.bondId} icon=${bondIconUrl(m, b.bondId)} layers=${total}
           tier=${b.tier ?? 0} maxTier=${Math.max(1, th.length)} active=${!!b.active} size="sm" showName=${true}
           layersDisabled=${layersDisabled} onClick=${() => onOpen(b.bondId)}
           title=${`${rec?.name || b.bondId} ${b.count ?? 0}/${next ?? th[th.length - 1] ?? '-'}${b.harmony > 0 ? `（含调和 +${b.harmony}）` : ''}`} />
@@ -96,6 +98,8 @@ export function BondPopup({ bondId, entry, priv, banned = [], onClose, onMember,
   if (!b) return null;
   const count = entry?.count ?? 0;
   const layers = entry?.layers ?? 0;
+  const tempLayers = Number.isFinite(entry?.tempLayers) && entry.tempLayers > 0 ? entry.tempLayers : 0;
+  const total = layers + tempLayers;
   const th = Array.isArray(entry?.thresholds) && entry.thresholds.length ? entry.thresholds : b.thresholds || [];
   const tier = off ? 0 : entry?.tier ?? bondTier(count, th, b.maxCount);
   const active = !off && (entry ? !!entry.active : tier > 0);
@@ -121,7 +125,7 @@ export function BondPopup({ bondId, entry, priv, banned = [], onClose, onMember,
         <h3 class="bpop__name">${b.name}</h3>
         <div class="bpop__facts">
           ${off ? null : html`<span>在场 <b class="num">${count}</b>${next != null ? html`<small class="num">/${next}</small>` : null}${countsHand ? html`<small>（含整备区）</small>` : null}${harmony ? html`<small class="bpop__hnote" data-harmony=${harmony}>（含${harmonyName} +${harmony}）</small>` : null}</span>`}
-          <span>层数 <b class="num t-mint">${layers}</b></span>
+          <span>层数 <b class="num t-mint">${layers}</b>${tempLayers > 0 ? html`<b class="num bpop__temporary">+${tempLayers}</b>` : null}</span>
           <span class=${active ? 't-mint' : 't-lo'}>${active ? `已激活${th.length > 1 ? ` · ${tier} 阶` : ''}` : off ? '本局禁用' : '未激活'}</span>
         </div>
       </div>
@@ -131,8 +135,8 @@ export function BondPopup({ bondId, entry, priv, banned = [], onClose, onMember,
       ${th.map((n, i) => html`<span key=${i} class=${cx('bpop__tier', i < tier && 'is-on')}><b class="num">${n}</b><small>${b.maxCount != null ? '名及以下' : '名'}</small></span>`)}
     </div>
     ${hasNow ? html`<section class="bpop__sec bpop__sec--now">
-      <h4>当前效果 <small class="num">（${layers} 层）</small></h4>
-      <${RichText} as="p" text=${formatBondEffect(b, layers)} class="bpop__desc" />
+      <h4>当前效果 <small class="num">（${total} 层${tempLayers > 0 ? `：固定 ${layers} + 临时 ${tempLayers}` : ''}）</small></h4>
+      <${RichText} as="p" text=${formatBondEffect(b, total)} class="bpop__desc" />
     </section>` : null}
     <section class="bpop__sec">
       <h4>盟约效果</h4>

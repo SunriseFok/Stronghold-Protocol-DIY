@@ -130,7 +130,11 @@ export function collectViolations(m, { limit = 25 } = {}) {
     }
     for (const [itemId, n] of itemCounts) {
       const rec = gd.item(itemId);
-      if (!rec || rec.isGolden || rec.itemType !== 'EQUIP' || !rec.mergeable) continue;
+      if (!rec || rec.itemType !== 'EQUIP') continue;
+      if (rec.canFuse === true && typeof rec.fuseWith === 'string' && typeof rec.fuseResult === 'string' && gd.item(rec.fuseResult) && (itemCounts.get(rec.fuseWith) || 0) > 0) {
+        fail(`${id}: owns unfused pair ${itemId} + ${rec.fuseWith}`);
+      }
+      if (rec.isGolden || !rec.mergeable) continue;
       const need = Number.isInteger(rec.upgradeNum) ? rec.upgradeNum : gd.itemMergeCount;
       const gid = rec.upgradeChessId || rec.goldenId;
       if (need > 1 && need < 100 && gid && gd.item(gid) && n >= need) fail(`${id}: owns ${n} copies of item ${itemId} (merges at ${need})`);

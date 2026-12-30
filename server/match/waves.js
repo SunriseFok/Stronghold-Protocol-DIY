@@ -328,7 +328,7 @@ function templateSpawns(gd, tpl, round, pick) {
       // the round multipliers are ENEMY effects on every enemy but 炎佑 (aceffect_enemy_1–5 `enemy_attribute_mul`,
       // enemy_exclude = enemy_9012_acloon): leader parts take them all; the leader takes ATK / speed but not HP — its HP
       // is the server pool, "领袖单位于服务器的生命值加成不受上述加成影响" (PRTS 下半)
-      mods: isBoss ? { atkMul: scale.atkMul, speedMul: scale.speedMul, slot } : { hpMul: scale.hpMul, atkMul: scale.atkMul, speedMul: scale.speedMul, slot },
+      mods: isBoss ? { atkMul: scale.atkMul, defMul: scale.defMul, speedMul: scale.speedMul, slot } : { hpMul: scale.hpMul, atkMul: scale.atkMul, defMul: scale.defMul, speedMul: scale.speedMul, slot },
       actionIndex: i,
       preview: previewInfo(gd, key, routes[routeIndex], isBoss, leader),
     };
@@ -528,7 +528,7 @@ function bountyPlan(gd, round, wave, bounties, playerId, side) {
         routeIndex,
         count: run.len,
         interval: run.len > 1 ? step : 0,
-        mods: { hpMul: scale.hpMul, atkMul: scale.atkMul, speedMul: scale.speedMul, slot: classOf(gd, c.enemyKey), bountyId: b.id },
+        mods: { hpMul: scale.hpMul, atkMul: scale.atkMul, defMul: scale.defMul, speedMul: scale.speedMul, slot: classOf(gd, c.enemyKey), bountyId: b.id },
         tag: 'bounty',
         ownerPlayerId: playerId,
         preview: previewInfo(gd, c.enemyKey, routes[routeIndex], false, leader),
@@ -650,7 +650,7 @@ export function buildUniteWave(gd, leaked, helperCount, timeLimit) { // eslint-d
       units.forEach((l, i) => {
         const spec = {
           time: start + i * step, enemyKey: l.enemyKey, routeIndex, count: 1, interval: 0,
-          mods: l.mods ? { ...l.mods } : { slot: classOf(gd, l.enemyKey) }, sourcePlayerId: l.sourcePlayerId,
+          mods: l.mods ? { ...l.mods } : { hpMul: 1.8, atkMul: 1.8, defMul: 1.2, slot: classOf(gd, l.enemyKey) }, sourcePlayerId: l.sourcePlayerId,
           preview: previewInfo(gd, l.enemyKey, routes[routeIndex]),
         };
         if (idx >= 0) spec.actionIndex = idx;

@@ -155,7 +155,7 @@ export async function loadBrowserSim({
   const raw = {};
   SIM_DATA_FILES.forEach((n, i) => { raw[n] = deepFreeze(files[i]); });
   simdata.setSimData(raw);
-  if (typeof support.setGameData === 'function') support.setGameData(null); // re-read through the injected data
+  if (typeof support.setGameData === 'function') support.setGameData(raw);
 
   const out = { spec, ds: new simdata.DataSource(raw, null), customRev: 0, syncCustomRev: null };
   async function loadCustomKits(revTag) {
@@ -174,11 +174,13 @@ export async function loadBrowserSim({
   // When a hot-reload occurred on the server (`spec.flags.customRev` bumped), refresh chess.json + custom-kits.js
   out.syncCustomRev = async (wantRev) => {
     if (!Number.isInteger(wantRev) || wantRev <= 0 || wantRev === out.customRev) return;
-    const freshChess = await fetchOnce('chess');
-    if (freshChess && typeof freshChess === 'object') {
-      raw.chess = deepFreeze(freshChess);
+    const [freshChess, freshGarrisons, freshBonds] = await Promise.all([fetchOnce('chess'), fetchOnce('garrisons'), fetchOnce('bonds')]);
+    if (freshChess && typeof freshChess === 'object') raw.chess = deepFreeze(freshChess);
+    if (freshGarrisons && typeof freshGarrisons === 'object') raw.garrisons = deepFreeze(freshGarrisons);
+    if (freshBonds && typeof freshBonds === 'object') raw.bonds = deepFreeze(freshBonds);
+    if (freshChess || freshGarrisons || freshBonds) {
       simdata.setSimData(raw);
-      if (typeof support.setGameData === 'function') support.setGameData(null);
+      if (typeof support.setGameData === 'function') support.setGameData(raw);
       out.ds = new simdata.DataSource(raw, null);
     }
     await loadCustomKits(wantRev);
@@ -267,7 +269,19 @@ export function createBattleRunner(deps) {
       if (!e.live) continue;
       for (const [pid, m] of Object.entries(e.live)) out[pid] = { ...(out[pid] || {}), ...m };
     }
+    if (!loading && cur) {
+      for (const [pid, own] of Object.entries(cur.tempLive || {})) {
+        for (const id of Object.keys(own)) {
+          (out[pid] ||= {})[id] = Number(cur.battle.getPlayer(pid)?.bonds?.[id]?.layers) || 0;
+        }
+      }
+    }
     return out;
+  }
+
+  function tempLayerMap() {
+    if (loading || !cur || !cur.tempLive) return {};
+    return Object.fromEntries(Object.entries(cur.tempLive).map(([pid, layers]) => [pid, { ...layers }]));
   }
 
   /**
@@ -281,11 +295,11 @@ export function createBattleRunner(deps) {
 
   function state() {
     const e = cur;
-    if (!e) return loading ? { loading: true, battleId: loading.battleId, fieldId: loading.fieldId, kind: loading.kind, leaks: leakMap(), uniteLeft: uniteLeftMap(), bondLayers: layerMap() } : null;
+    if (!e) return loading ? { loading: true, battleId: loading.battleId, fieldId: loading.fieldId, kind: loading.kind, leaks: leakMap(), uniteLeft: uniteLeftMap(), bondLayers: layerMap(), bondTempLayers: tempLayerMap() } : null;
     return {
       battleId: e.battleId, fieldId: e.fieldId, kind: e.kind, authoritative: e.authoritative, watch: e.watch,
       done: e.done, own: e.own, members: e.members.slice(), loading: !!loading, speed: e.speed, paused: pausedAt != null,
-      leaks: leakMap(), uniteLeft: uniteLeftMap(), bondLayers: layerMap(),
+      leaks: leakMap(), uniteLeft: uniteLeftMap(), bondLayers: layerMap(), bondTempLayers: tempLayerMap(),
     };
   }
 
@@ -332,26 +346,39 @@ export function createBattleRunner(deps) {
    */
   function noteLayers(e) {
     const b = e.battle;
-    if (!b || (b.flags && b.flags.layerGainsEnabled === false) || typeof b.getPlayer !== 'function') return;
+    if (!b || typeof b.getPlayer !== 'function') return;
+    const allowPerm = !(b.flags && b.flags.layerGainsEnabled === false);
     let sum = 0;
     let live = null;
+    const temporary = {};
+    const tempGains = typeof b.tempLayersSnapshot === 'function' ? (b.tempLayersSnapshot() || {}) : {};
     for (const sp of Array.isArray(e.spec.players) ? e.spec.players : []) {
       const ps = sp && sp.playerId != null ? b.getPlayer(sp.playerId) : null;
       if (!ps || !ps.bonds || typeof ps.bonds !== 'object') continue;
       const start = sp.bonds && typeof sp.bonds === 'object' ? sp.bonds : {};
-      for (const id of Object.keys(ps.bonds)) {
+      const ids = new Set([...Object.keys(ps.bonds), ...Object.keys(tempGains[sp.playerId] || {})]);
+      for (const id of ids) {
         const n = Number(ps.bonds[id] && ps.bonds[id].layers) || 0;
         const from = Number(start[id] && start[id].layers) || 0;
-        if (!(n > from)) continue;
+        const amount = Number(tempGains[sp.playerId]?.[id]);
+        const temp = Number.isFinite(amount) ? Math.max(0, amount) : 0;
+        if (temp > 0) {
+          if (!temporary[sp.playerId]) temporary[sp.playerId] = {};
+          temporary[sp.playerId][id] = temp;
+        }
+        if (!allowPerm || !(n > from)) continue;
         sum += n - from;
         if (!live) live = {};
         if (!live[sp.playerId]) live[sp.playerId] = {};
         live[sp.playerId][id] = n;
       }
     }
-    if (sum === e.layerSum) return;
+    const mark = JSON.stringify(temporary);
+    if (sum === e.layerSum && mark === e.tempLayerMark) return;
     e.layerSum = sum;
     e.live = live;
+    e.tempLive = Object.keys(temporary).length ? temporary : null;
+    e.tempLayerMark = mark;
     leaksDirty = true;
   }
 
@@ -682,7 +709,7 @@ export function createBattleRunner(deps) {
       // leaker's enemies still standing (noteUniteLeft)
       leaks: 0, leakMark: '', left: null,
       // live bond layers grown in this battle { [playerId]: { [bondId]: n } } and their total gain (noteLayers)
-      live: null, layerSum: 0,
+      live: null, layerSum: 0, tempLive: null, tempLayerMark: '',
       // state-bearing events of the steps run while the tab was hidden (hold(); delivered by the next rendered frame;
       // heldAt = the game time each was drained at), and whether that backlog overflowed (the next frame re-enters the
       // view from the field meta); the event batches of the current sliced step (stepEntry)

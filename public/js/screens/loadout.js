@@ -17,8 +17,8 @@
 import { useEffect, useMemo, useRef, useState } from '../../vendor/hooks.module.js';
 import { html, Icon, MicroLabel, Button, TierChip, TextField, Countdown, Spinner, confirmDialog, hasDeadline, Modal, Fragment } from '../ui/components.js';
 import { Img, RichText, UnitThumb } from '../ui/gameComponents.js';
-import { chessAvatarUrl, chessPortraitUrl, subProfIconUrl, bondIconUrl, moduleTypeIconUrl } from '../ui/assetUrls.js';
-import { chessStatsBlock, traitText, chessTalents } from '../ui/detailPanel.js';
+import { chessAvatarUrl, chessPortraitUrl, subProfIconUrl, bondIconUrl, moduleTypeIconUrl, uiUrl } from '../ui/assetUrls.js';
+import { chessStatsBlock, traitText, chessTalents, garrisonTypeIconKey } from '../ui/detailPanel.js';
 import { chessLoadout } from '../ui/gameLogic.js';
 import { data, useData, localAsset } from '../data.js';
 import { useStore } from '../store.js';
@@ -266,6 +266,50 @@ export function LoadoutStats({ base, golden, entries, level, onLevel, getChess =
   </section>`;
 }
 
+const getGarrisonRec = (id) => data.lookup('garrisons', id);
+
+/**
+ * What 卫戍特质 shows in 干员调配: the operator's primary garrison (`garrisonIds[0]`) at both 普通 and 精锐 levels.
+ * @param {any} base normal chess record @param {any} golden its elite record or null
+ * @param {(id: string) => any} [getGarrison]
+ * @returns {{ normal: any, elite: any, head: any } | null}
+ */
+export function garrisonPreview(base, golden, getGarrison = getGarrisonRec) {
+  const pick = (c) => (Array.isArray(c?.garrisonIds) && c.garrisonIds[0] ? getGarrison(c.garrisonIds[0]) || null : null);
+  const normal = pick(base);
+  const elite = pick(golden);
+  if (!normal && !elite) return null;
+  return { normal, elite, head: normal || elite };
+}
+
+/**
+ * 卫戍特质: visualises the selected operator's Stronghold Protocol garrison effect (普通 and 精锐) between 局内数值 and 模组.
+ * @param {{ m?: any, base: any, golden: any, getGarrison?: (id: string) => any }} props
+ */
+export function LoadoutGarrison({ m = null, base, golden, getGarrison = getGarrisonRec }) {
+  const pv = garrisonPreview(base, golden, getGarrison);
+  if (!pv) return null;
+  return html`<section class="lo-sec lo-sec--garrison" aria-label="卫戍特质">
+    <header class="lo-sec__head">
+      <h3>卫戍特质<${MicroLabel}>GARRISON<//></h3>
+      ${pv.head.eventTypeDesc ? html`<span class="lo-garrison__type">
+        <${Img} src=${uiUrl(m, `garrisonTypeIcon/${garrisonTypeIconKey(pv.head)}`)} class="lo-garrison__icon" />
+        ${pv.head.eventTypeDesc}
+      </span>` : null}
+    </header>
+    <div class="lo-minfo lo-minfo--garrison">
+      ${pv.normal ? html`<div class="lo-minfo__row" data-garrison=${pv.normal.garrisonId || ''} data-variant="normal">
+        <span class="lo-minfo__k">普通</span>
+        <${RichText} class="lo-minfo__v" text=${pv.normal.descRaw || pv.normal.desc || ''} />
+      </div>` : null}
+      ${pv.elite ? html`<div class="lo-minfo__row" data-garrison=${pv.elite.garrisonId || ''} data-variant="elite">
+        <span class="lo-minfo__k lo-minfo__k--elite">精锐</span>
+        <${RichText} class="lo-minfo__v" text=${pv.elite.descRaw || pv.elite.desc || ''} />
+      </div>` : null}
+    </div>
+  </section>`;
+}
+
 function Detail({ m, chess, golden, entries, onChange, onReset, locked }) {
   const [level, setLevel] = useState('normal');
   const [statLevel, setStatLevel] = useState('elite'); // 局内数值: the 精锐 shows the chosen module's effect
@@ -310,6 +354,7 @@ function Detail({ m, chess, golden, entries, onChange, onReset, locked }) {
         </div>
       </section>
       <${LoadoutStats} base=${chess} golden=${golden} entries=${entries} level=${statLevel} onLevel=${setStatLevel} />
+      <${LoadoutGarrison} m=${m} base=${chess} golden=${golden} />
       ${golden ? html`<section class="lo-sec lo-sec--mod">
         <header class="lo-sec__head">
           <h3>模组<${MicroLabel}>MODULE<//></h3>
@@ -376,7 +421,7 @@ const SYNC_TEXT = {
 
 /** The overlay screen. */
 function LoadoutScreen({ st }) {
-  const ready = useData('chess', 'bonds', 'assets', 'local');
+  const ready = useData('chess', 'garrisons', 'bonds', 'assets', 'local');
   const phase = useStore((s) => s.match?.public?.phase || null);
   const inMatch = useStore((s) => !!s.room?.inMatch);
   // co-op briefing (INFO_CHECK, 25 s): the overlay covers the briefing's own countdown, so it shows the time left — the

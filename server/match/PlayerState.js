@@ -541,6 +541,10 @@ export class PlayerState {
       l.piece.items = [];
     }
     const elite = this.newPiece('chess', goldenId, { poolCopies: copies });
+    const priced = consumed.map(l => l.piece).filter(p => Number.isFinite(p.meta?.sellPrice)).sort((a, b) => b.meta.sellPrice - a.meta.sellPrice)[0];
+    if (priced && priced.meta.sellPrice > this.gd.sellPrice(goldenId)) {
+      for (const key of ['sellPrice', 'sellBonus', 'sellFixed']) if (priced.meta[key] != null) elite.meta[key] = priced.meta[key];
+    }
     // this round's per-piece counters: the highest of the copies' (an elite made from 拉普兰德 that already saw their
     // first refresh this round does not fire again this round — [ASSUMED] conservative, pieceRoundCount)
     for (const l of consumed) {
@@ -650,7 +654,7 @@ export class PlayerState {
    * up from the tier below (user playtest #6 item 19: the official promotion reward never offers one operator twice —
    * the user's first-hand report; the normal shop's slots may repeat). The offer reserves no copies (the pick takes one).
    */
-  pushRewardOffer(source = 'merge', { tier = null, ids = null, label = null } = {}) {
+  pushRewardOffer(source = 'merge', { tier = null, ids = null, label = null, picks = null } = {}) {
     const ro = this.gd.rewardOffer();
     const t = Number.isInteger(tier) ? tier : Math.min(this.shop.level + ro.tierOffset, ro.maxTier);
     // an offer never shows one operator twice, whoever built the list (user playtest #6 item 19)
@@ -666,19 +670,27 @@ export class PlayerState {
     }
     if (!list.length) return null;
     const offer = { tier: t, source, label: typeof label === 'string' && label ? label : null, slots: list.slice(0, MAX_OFFER_SLOTS).map((id) => ({ kind: 'chess', id, price: ro.price, sold: false })) };
+    if (Number.isInteger(picks) && picks > 1) {
+      offer.picks = Math.min(picks, offer.slots.length);
+      offer.picksLeft = offer.picks;
+    }
     this.offers.push(offer);
     this.dirty();
     return offer;
   }
 
   /**
-   * Queue a free pick-one offer of items (凯瑟琳 定向投放, 娜仁图亚 见者有份); shown as shop.rewardOffer with slots of kind
-   * 'item' under its `label` (the effect's name; player report #6 after 0.1.0).
+   * Queue a free pick-one offer of items (凯瑟琳 定向投放, 娜仁图亚 见者有份, 一次性促销券); shown as shop.rewardOffer with
+   * slots of kind 'item' under its `label` (the effect's name; player report #6 after 0.1.0).
    */
-  pushItemOffer(ids, { source = 'effect', tier = null, label = null } = {}) {
+  pushItemOffer(ids, { source = 'effect', tier = null, label = null, picks = null } = {}) {
     const list = [...new Set(Array.isArray(ids) ? ids : [])].filter((id) => this.gd.item(id)).slice(0, MAX_OFFER_SLOTS);
     if (!list.length) return null;
     const offer = { tier: Number.isInteger(tier) ? tier : null, source, label: typeof label === 'string' && label ? label : null, slots: list.map((id) => ({ kind: 'item', id, price: 0, sold: false })) };
+    if (Number.isInteger(picks) && picks > 1) {
+      offer.picks = Math.min(picks, offer.slots.length);
+      offer.picksLeft = offer.picks;
+    }
     this.offers.push(offer);
     this.dirty();
     return offer;
@@ -709,22 +721,38 @@ export class PlayerState {
     return this._itemLocations(id).length + 1 >= n;
   }
 
+  /** Locate an owned non-deferred two-part fusion partner for `itemId`, or null. */
+  _itemFusionPartner(itemId) {
+    const rec = this.gd.item(itemId);
+    if (rec?.canFuse !== true || typeof rec.fuseWith !== 'string' || typeof rec.fuseResult !== 'string') return null;
+    const result = this.gd.item(rec.fuseResult);
+    if (!result || result.itemType !== 'EQUIP') return null;
+    return this._itemLocations(rec.fuseWith).find((loc) => !loc.piece.deferMerge) || null;
+  }
+
+  completesItemFusion(id) {
+    return !!this._itemFusionPartner(id);
+  }
+
   /**
    * Acquire an item (buy, supply card, grant). Merges with an identical normal copy (hand/temp/equipped) into the
-   * golden item (to the hand). Returns the owned piece or null.
-   * `deferMerge` (effectsMeta, while onPrepEnd is on the stack): stow it — hand, else temp — and do not merge in this
-   * call, even when an identical normal copy is already owned. The next prep's start runs checkItemMerges. Nothing
-   * already equipped is taken off for the fight about to start. Hand and temp both full keeps the 「整备区已满，获得的装备已销毁」
-   * outcome. [ASSUMED] every item granted at 休整期结束, not only 维多利亚's 战栗维式重锤 (owner's decision 2026-10-04).
+   * golden item (to the hand), or fuses with a two-part partner (`canFuse` -> `fuseResult`). Returns the owned piece or null.
+   * `deferMerge` (effectsMeta, while onPrepEnd is on the stack): stow it — hand, else temp — and do not merge/fuse in this
+   * call. The next prep's start runs checkItemMerges({ releaseDeferred: true }).
    */
   acquireItem(itemId, { source = 'grant', toTemp = false, silent = false, deferMerge = false } = {}) {
     const rec = this.gd.item(itemId);
     if (!rec) return null;
     let piece = this.newPiece('item', itemId);
-    // A prep-end grant may sit beside an identical copy until the next prep. The invariant counts only copies
-    // without this mark, so the fight that is about to start is not reported as a missed merge.
-    if (deferMerge) piece.deferMerge = true;
-    if (!deferMerge && this.completesItemMerge(itemId)) {
+    if (deferMerge) {
+      piece.deferMerge = true;
+      if (rec.canFuse === true) piece.pendingFusion = true;
+    }
+    const fusion = deferMerge ? null : this._itemFusionPartner(itemId);
+    if (fusion) {
+      piece = this._fuseItem(piece, fusion);
+      if (!piece) return null;
+    } else if (!deferMerge && this.completesItemMerge(itemId)) {
       piece = this._mergeItem(itemId, piece);
       if (!piece) return null;
     } else if (!this.stow(piece, { allowTemp: true, toTemp })) {
@@ -734,6 +762,33 @@ export class PlayerState {
     this.recompute();
     if (!silent) this.m.dispatch(this, 'onGain', { piece, kind: 'item', source });
     return piece;
+  }
+
+  _fuseItem(incoming, partner, selfLoc = null) {
+    const rec = this.gd.item(incoming.id);
+    const result = rec ? this.gd.item(rec.fuseResult) : null;
+    if (!result) return null;
+    const consumed = [selfLoc || { piece: incoming, area: 'new' }, partner];
+    const slotOf = consumed.filter((l) => l.area === 'equipped').map((l) => ({ holder: l.holder, idx: l.holder.items.indexOf(l.piece) }));
+    for (const l of consumed) if (l.area !== 'new') this._detach(l);
+    delete incoming.pendingFusion;
+    delete partner.piece.pendingFusion;
+    const out = this.newPiece('item', result.id);
+    if (!this.stow(out, { allowTemp: true })) {
+      const at = slotOf[0];
+      if (!at || !this.find(at.holder.uid)) {
+        this.m.toast(this, 'warn', '整备区已满，合成的装备已销毁');
+        return null;
+      }
+      at.holder.items.splice(Math.max(0, Math.min(at.idx, at.holder.items.length)), 0, out);
+    }
+    for (const loc of consumed) {
+      const holder = loc.holder || null;
+      this.m.dispatchItem(this, loc.piece, holder, 'onDestroy', { item: loc.piece, holder, reason: 'fuse' });
+    }
+    this.stats.itemMerges++;
+    this.m.dispatch(this, 'onMerge', { kind: 'item', piece: out, itemId: incoming.id, consumed: consumed.map((l) => l.piece.uid) });
+    return out;
   }
 
   _mergeItem(itemId, incoming = null) {
@@ -760,15 +815,37 @@ export class PlayerState {
     return golden;
   }
 
-  /** Merge every identical normal item pair currently owned (after equips / returns). */
-  checkItemMerges() {
+  _clearDeferredItemMarks() {
+    const clear = (p) => { if (p && p.kind === 'item') delete p.deferMerge; };
+    for (const p of this.hand) clear(p);
+    for (const p of this.temp) clear(p);
+    for (const holder of this.allChess()) for (const it of holder.items || []) clear(it);
+  }
+
+  /** Merge every identical normal item pair and fuse every owned two-part pair (after equips / returns / prep start). */
+  checkItemMerges({ releaseDeferred = false } = {}) {
+    if (releaseDeferred) this._clearDeferredItemMarks();
     for (let guard = 0; guard < 20; guard++) {
+      let did = false;
+      const fuseCands = [];
+      const collectFuse = (p) => {
+        if (p && p.kind === 'item' && !p.deferMerge && this.gd.item(p.id)?.canFuse === true) fuseCands.push(p);
+      };
+      for (const p of this.temp) collectFuse(p);
+      for (const p of this.hand) collectFuse(p);
+      for (const holder of this.allChess()) for (const it of holder.items || []) collectFuse(it);
+      for (const p of fuseCands) {
+        const selfLoc = this.find(p.uid);
+        if (!selfLoc) continue;
+        const partner = this._itemLocations(this.gd.item(p.id).fuseWith).find((loc) => loc.piece.uid !== p.uid && !loc.piece.deferMerge);
+        if (partner && this._fuseItem(p, partner, selfLoc)) { did = true; break; }
+      }
+      if (did) continue;
       const counts = new Map();
-      const scan = (p) => { if (p && p.kind === 'item' && this._itemMergeable(p.id)) counts.set(p.id, (counts.get(p.id) || 0) + 1); };
+      const scan = (p) => { if (p && p.kind === 'item' && !p.deferMerge && this._itemMergeable(p.id)) counts.set(p.id, (counts.get(p.id) || 0) + 1); };
       for (const p of this.hand) scan(p);
       for (const p of this.temp) scan(p);
       for (const holder of this.allChess()) for (const it of holder.items || []) scan(it);
-      let did = false;
       for (const [id, n] of counts) {
         const rec = this.gd.item(id);
         const need = Number.isInteger(rec.upgradeNum) ? rec.upgradeNum : this.gd.itemMergeCount;
@@ -861,11 +938,16 @@ export class PlayerState {
   }
 
   /** Expected refund of selling `piece` right now (includes 拂晓's normal-shop-price refund while charges remain). */
+  sellPriceOf(piece) {
+    const n = piece?.meta?.sellPrice;
+    return Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : this.gd.sellPrice(piece.id);
+  }
+
   sellValueOf(piece) {
     if (!piece || piece.kind !== 'chess') return 0;
     const q = this.fuxiaoQuota();
     if (q && q.left > 0) return this.normalShopPriceOf(piece.id);
-    return this.gd.sellPrice(piece.id);
+    return this.sellPriceOf(piece);
   }
 
   /** If a bench/temp slot opened while 永夜 has retained owed milestone rewards, re-attempt delivery immediately. */
@@ -949,7 +1031,7 @@ export class PlayerState {
       piece = this.acquireChess(slot.id, { source: 'buy' });
     } else {
       if (!this.gd.item(slot.id)) return fail(ERR.BAD_TARGET);
-      if (handFull && !this.completesItemMerge(slot.id)) return fail(ERR.HAND_FULL);
+      if (handFull && !this.completesItemMerge(slot.id) && !this.completesItemFusion(slot.id)) return fail(ERR.HAND_FULL);
       this.spend(price);
       slot.sold = true;
       piece = this.acquireItem(slot.id, { source: 'buy' });
@@ -1017,7 +1099,7 @@ export class PlayerState {
     }
     piece.items = [];
     this.returnCopies(piece);
-    const ev = { piece, gain: this.gd.sellPrice(piece.id) };
+    const ev = { piece, gain: this.sellPriceOf(piece) };
     this.m.dispatch(this, 'onSold', ev);
     const gain = Number.isFinite(ev.gain) ? Math.max(0, Math.trunc(ev.gain)) : 1;
     this.addFunds(gain, { reason: 'sell' });
@@ -1447,7 +1529,7 @@ export class PlayerState {
     const handFull = freeSlot(this.hand) < 0;
     if (slot.kind === 'item') {
       if (!this.gd.item(slot.id)) return fail(ERR.BAD_TARGET);
-      if (handFull && !this.completesItemMerge(slot.id)) return fail(ERR.HAND_FULL);
+      if (handFull && !this.completesItemMerge(slot.id) && !this.completesItemFusion(slot.id)) return fail(ERR.HAND_FULL);
     } else {
       const rec = this.gd.chess(slot.id);
       if (!rec) return fail(ERR.BAD_TARGET);
@@ -1459,7 +1541,8 @@ export class PlayerState {
     const price = Number.isFinite(slot.price) && slot.price > 0 ? Math.trunc(slot.price) : 0;
     if (price > this.funds) return fail(ERR.NO_FUNDS);
     slot.sold = true;
-    this.offers.shift();
+    offer.picksLeft = (Number.isInteger(offer.picksLeft) ? offer.picksLeft : 1) - 1;
+    if (offer.picksLeft <= 0 || !offer.slots.some((s) => s && !s.sold)) this.offers.shift();
     if (price > 0) this.spend(price);
     if (slot.kind === 'item') this.acquireItem(slot.id, { source: 'reward' });
     else this.acquireChess(slot.id, { source: 'reward' });
@@ -1548,6 +1631,7 @@ export class PlayerState {
   // `effects` are kept: a 信标 gift still pending is delivered to the teammate at the next round start (builtin_gift is
   // flagged afterElimination — GitHub #86); nothing else of an eliminated player is dispatched.
   eliminate(round) {
+    delete this.tempLayers;
     this.alive = false;
     this.ready = false;
     this.eliminatedRound = round;
@@ -1643,6 +1727,11 @@ export class PlayerState {
       count: p.kind === 'token' ? (p.count || 1) : 1,
       ownerUid: p.kind === 'token' ? p.ownerUid ?? null : null,
     };
+    if (p.kind === 'item' && rec && Array.isArray(rec.buffs) && rec.buffs.some((b) => b && b.key === 'equip_destory_gain_coin')) {
+      const baseVal = Number.isFinite(Number(rec.params?.value)) ? Math.trunc(Number(rec.params.value)) : 0;
+      const grown = Number.isFinite(Number(this.counters[`passbook:${p.uid}`])) ? Math.trunc(Number(this.counters[`passbook:${p.uid}`])) : 0;
+      v.showTag = [baseVal + grown];
+    }
     if (rc) { v.row = rc[0]; v.col = rc[1]; v.dir = pieceDir(p); }
     return v;
   }
@@ -1713,7 +1802,14 @@ export class PlayerState {
         slots,
         // `source` 'merge' = the promotion reward (晋升奖励); any other offer (a strategy, an item, a 特质) carries the
         // `label` the bar shows instead; `queued` = offers waiting behind it (player report #6 after 0.1.0)
-        rewardOffer: offer ? { tier: offer.tier, source: offer.source === 'merge' ? 'merge' : 'special', label: offer.label || null, queued: this.offers.length - 1, slots: offer.slots.map((s) => ({ kind: s.kind === 'item' ? 'item' : 'chess', id: s.id, price: s.price, sold: !!s.sold })) } : null,
+        rewardOffer: offer ? {
+          tier: offer.tier,
+          source: offer.source === 'merge' ? 'merge' : 'special',
+          label: offer.label || null,
+          queued: this.offers.length - 1,
+          ...(Number.isInteger(offer.picksLeft) && offer.picksLeft > 1 ? { picksLeft: offer.picksLeft, picksTotal: offer.picks || offer.picksLeft } : null),
+          slots: offer.slots.map((s) => ({ kind: s.kind === 'item' ? 'item' : 'chess', id: s.id, price: s.price, sold: !!s.sold })),
+        } : null,
       },
       hand: this.hand.map((p) => (p ? this.pieceView(p) : null)),
       temp: this.temp.map((p) => (p ? this.pieceView(p) : null)),
@@ -1721,7 +1817,7 @@ export class PlayerState {
       deployCap: this.deployCap,
       deployCount: this.deployCount,
       // + the mode-off bonds it has members of (`off: true`, the strip's grey 本局禁用 discs — bondsMeta.offBondCounts)
-      bonds: bondList(this.gd, this.bondsView(), { full: true, off: offBondCounts(this.gd, this) }),
+      bonds: bondList(this.gd, this.bondsView(), { full: true, tempLayers: this.tempLayers, off: offBondCounts(this.gd, this) }),
       effects: this.effectsView(),
       nextEnemies: this.m.nextEnemiesFor(this),
       // DESIGN §16: the effective operator loadout ({ [baseChessId]: { skill, module } }; chess not listed use defaults)

@@ -324,26 +324,18 @@ function createBlankDraft(seedNum = 1) {
     useCustomKit: true,
     kitSource: tpl.code,
     // Art & Chibi
-    avatarUrl: '/custom-assets/char_custom_demo/avatar.png',
+    avatarUrl: '',
     avatarE2Url: '',
-    portraitUrl: '/custom-assets/char_custom_demo/portrait.png',
+    portraitUrl: '',
     portraitE2Url: '',
-    skillIconUrl: '/custom-assets/char_custom_demo/skill.png',
+    skillIconUrl: '',
     chibiMode: 'sprite', // 'sprite' | 'spine'
     borrowedSpineId: 'char_306_leizi',
     chibiScale: 1.0,
     chibiOffsetX: 0,
     chibiOffsetY: 0,
     chibiSlots: {
-      idle: {
-        sheet: '/custom-assets/char_custom_demo/idle_sheet.png',
-        frameW: 96,
-        frameH: 112,
-        cols: 3,
-        rows: 2,
-        frameCount: 6,
-        delays: [120, 120, 120, 120, 120, 120],
-      },
+      idle: null,
       attack: null,
       skill: null,
       die: null,
@@ -616,10 +608,10 @@ function draftToOperatorPayload(d, catalog) {
   };
 
   const charAssets = {
-    avatar: d.avatarUrl || '/custom-assets/char_custom_demo/avatar.png',
-    avatarE2: d.avatarE2Url || d.avatarUrl || '/custom-assets/char_custom_demo/avatar.png',
-    portrait: d.portraitUrl || d.avatarUrl || '/custom-assets/char_custom_demo/portrait.png',
-    portraitE2: d.portraitE2Url || d.portraitUrl || d.avatarUrl || '/custom-assets/char_custom_demo/portrait.png',
+    avatar: d.avatarUrl || '',
+    avatarE2: d.avatarE2Url || d.avatarUrl || '',
+    portrait: d.portraitUrl || d.avatarUrl || '',
+    portraitE2: d.portraitE2Url || d.portraitUrl || d.avatarUrl || '',
   };
 
   if (d.chibiMode === 'sprite' && d.chibiSlots.idle) {

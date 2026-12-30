@@ -77,8 +77,8 @@ export function install(battle) {
   for (const u of battle.allyUnits) {
     if (!S.isOp(u)) continue;
     for (const gid of garrisonIdsOf(u)) {
-      const g = S.garrisonRecord(gid);
-      if (g && g.eventType === 'IN_BATTLE') add(u, g);
+      const g = S.garrisonRecord(gid) ?? (battle.data?.raw?.garrisons?.[gid] || null);
+      if (g && !g.guichengSource && g.eventType === 'IN_BATTLE') add(u, g);
     }
   }
   if (!all.length) return;
@@ -86,7 +86,7 @@ export function install(battle) {
   const grants = [];
   for (const it of all.slice()) {
     if (it.key !== 'ADD_BOND') continue;
-    const g2 = S.garrisonRecord(it.bbStr.give_garrison_id);
+    const g2 = S.garrisonRecord(it.bbStr.give_garrison_id) ?? (battle.data?.raw?.garrisons?.[it.bbStr.give_garrison_id] || null);
     if (!g2 || g2.eventType !== 'IN_BATTLE') continue;
     for (const t of grantTargets(battle, it)) {
       const got = add(t, g2, it);
@@ -230,7 +230,33 @@ function ammoScope(it, u) {
   }
 }
 
+function isQualifyingActiveSkill(skill) {
+  if (!skill || skill.noSkill) return false;
+  if (skill.kind === 'passive') return false;
+  const rawType = String(skill.def?.skillType || '').toUpperCase();
+  if (rawType === 'PASSIVE') return false;
+  // Passive & auto attack-recovery power-strikes do not count as active skill activations
+  if (!skill.manual && skill.spType === 'attack' && !skill.isTimed) return false;
+  return true;
+}
+
 const INSTALLERS = {
+  act_custom_gar_ally_active_skill(battle, list) {
+    battle.on('skillStart', ({ unit, skill }) => {
+      if (!unit || unit.side !== 'ally' || !S.isOp(unit)) return;
+      if (!isQualifyingActiveSkill(skill)) return;
+      for (const it of list) {
+        const h = it.unit;
+        if (unit.ownerId !== h.ownerId) continue;
+        if (!(S.onField(h) || (battle._startDeploying && h.alive && !h.removed))) continue;
+        const maxTrig = S.num(it.bb.max_trigger_cnt, 4);
+        if (maxTrig > 0 && it.cnt >= maxTrig) continue;
+        it.cnt++;
+        fireGain(battle, it);
+      }
+    });
+  },
+
   act1autochess_gar_event_useskill(battle, list) {
     const m = byUnit(list);
     battle.on('skillStart', ({ unit }) => {
@@ -359,13 +385,39 @@ const INSTALLERS = {
 const READERS = new Set([
   'act1autochess_gar_eff_attrByBond', 'act1autochess_gar_eff_respawnTimeByBond',
   'act2autochess_gar_eff_attrByBond_add_onstart', 'act2autochess_gar_eff_ab_damageScaleByBond',
+  'act_custom_gar_eff_topcore_plus_bond',
 ]);
+
+function coreBondsOf(battle) {
+  const s = S.coreBondIds();
+  if (s && s.size) return s;
+  const out = [];
+  for (const [id, b] of Object.entries(battle?.data?.raw?.bonds || {})) {
+    if (b && b.isCore) out.push(id);
+  }
+  return out;
+}
 
 /** floor(Σ layers of the listed active bonds / divide_num). */
 export function stepsOf(battle, it) {
   const div = Math.max(1, S.num(it.bb.divide_num, 1));
+  const pid = it.unit.ownerId;
+  if (it.key === 'act_custom_gar_eff_topcore_plus_bond') {
+    let topCore = 0;
+    for (const b of coreBondsOf(battle)) {
+      if (S.bondActive(battle, pid, b)) {
+        const l = S.bondLayers(battle, pid, b);
+        if (l > topCore) topCore = l;
+      }
+    }
+    let extra = 0;
+    for (const b of it.bonds ?? (it.bonds = ids(it.bbStr.bond_id || 'swiftShip'))) {
+      if (S.bondActive(battle, pid, b)) extra += S.bondLayers(battle, pid, b);
+    }
+    return Math.floor((topCore + extra) / div);
+  }
   let sum = 0;
-  for (const b of it.bonds ?? (it.bonds = ids(it.bbStr.bond_id))) if (S.bondActive(battle, it.unit.ownerId, b)) sum += S.bondLayers(battle, it.unit.ownerId, b);
+  for (const b of it.bonds ?? (it.bonds = ids(it.bbStr.bond_id))) if (S.bondActive(battle, pid, b)) sum += S.bondLayers(battle, pid, b);
   return Math.floor(sum / div);
 }
 
@@ -386,6 +438,7 @@ function applyReader(battle, it) {
   const key = `gar:${it.gid}`;
   switch (it.key) {
     case 'act1autochess_gar_eff_attrByBond':
+    case 'act_custom_gar_eff_topcore_plus_bond':
       if (k > 0) S.passiveBuff(battle, u, key, attrMods(it.bb, k));
       else battle.removeBuff(u, key);
       break;
@@ -416,6 +469,7 @@ function installReaders(battle, by) {
   const recompute = () => { for (const it of list) applyReader(battle, it); };
   recompute();
   let pending = false;
+  battle.on('bondLayersChanged', () => { recompute(); });
   battle.on('layerGain', () => {
     if (pending) return;
     pending = true;

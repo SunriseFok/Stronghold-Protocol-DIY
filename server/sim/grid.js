@@ -26,8 +26,7 @@
 // 0.1.0: on 战场#04 活性源石 the lower-gate enemies must cross diagonally from row 9 into row 10 as officially, not
 // walk two tiles left of the gate and then straight up). A tile is non-blockable when it is walkable but not LOW
 // ground buildable for melee (floor / gate / goal / teleport / 深水区 tiles — `blockable()` false; no gate route of 战场#08
-// changed when its 深水区 became non-buildable, a few off-route smoothed steps of its boss field, rows 4–5, go around the
-// water instead of cutting across it). Each field holds two candidate
+// changed when its 深水区 became non-buildable). Each field holds two candidate
 // pointers per tile, both with the official `dist` (so the crate cost 1000 and every grid route length stay official):
 //   * official: the plain algorithm above;
 //   * preference (0.1.0's): the SPFA relaxes on (dist, pen) lexicographically, `pen` = non-blockable tiles on the chain
@@ -36,7 +35,10 @@
 //     only on the tile's own raw chain between its two ends, so it never slips past a road tile beside floor its grid
 //     route does not walk.
 // `next[tile]` is the official pointer unless the preference pointer leads to a route CROSSING strictly fewer
-// non-blockable tiles (`cost`, counted to the destination in increasing `dist` order). A segment crosses the tiles
+// non-blockable tiles (`cost`, counted to the destination in increasing `dist` order) and no more 深水区 (`deep`): 深水区
+// is non-blockable itself, so without that test the preference waded into the pool to dodge floor (GitHub #375: on
+// 战场#08(下半) the patrolling 铳 / 卢西恩 took the lower road (3,9) → (2,3) through two water tiles, one floor tile fewer
+// than the official upper road with one). A segment crosses the tiles
 // whose interior it passes through (`crossTiles`, exact geometry); one it only touches at a corner point is not crossed
 // — the first version counted the corner tiles there too and so bent official diagonals into L shapes (D5). On equal
 // counts the official pointer stays, except where the preference one merely skips it (the official waypoint lies on
@@ -54,6 +56,7 @@
 // off-centre unit may walk straight to a tile centre (ai.js planLeg, fear.js: else it steps back to its tile centre).
 
 import { ROWS, COLS } from './constants.js';
+import { hypot } from './detmath.js';
 
 /** Move cost of an obstacle-like tile (client `Tile.get_moveCost`: obstacle-like ? 1000 : 1). */
 export const OBSTACLE_COST = 1000;
@@ -85,6 +88,11 @@ export const DEFAULT_LEGEND = Object.freeze({
   g: { height: 'LOW', build: 'ALL', pass: 'ALL', key: 'tile_smog', terrain: 'smog' },
   d: { height: 'LOW', build: 'NONE', pass: 'ALL', key: 'tile_deepsea', terrain: 'deepsea' },
   i: { height: 'LOW', build: 'ALL', pass: 'ALL', key: 'tile_infection', terrain: 'infection' },
+  // 规程 (act3autochess): m12 tile_speedup — a ground unit standing on it gains ASPD +attack_speed and move ×move_speed
+  // (devices.js reads stage.special.speedup, official 25 / 1.5). Flyers skip it like every other ground terrain.
+  // m09 tile_duel_grassland: both sides' ground units gain stealth (official tile/buff prefabs, not the blackboard).
+  z: { height: 'LOW', build: 'ALL', pass: 'ALL', key: 'tile_speedup', terrain: 'speedup' },
+  w: { height: 'LOW', build: 'ALL', pass: 'ALL', key: 'tile_duel_grassland', terrain: 'duelGrass' },
 });
 
 /**
@@ -96,7 +104,7 @@ export const DEFAULT_LEGEND = Object.freeze({
  */
 export const DEPLOY_REFUSED_TILES = Object.freeze(new Set(['tile_deepsea']));
 
-const TERRAIN_BY_KEY = { tile_mire: 'mire', tile_smog: 'smog', tile_deepsea: 'deepsea', tile_infection: 'infection', tile_deepwater: 'deepsea' };
+const TERRAIN_BY_KEY = { tile_mire: 'mire', tile_smog: 'smog', tile_deepsea: 'deepsea', tile_infection: 'infection', tile_deepwater: 'deepsea', tile_speedup: 'speedup', tile_duel_grassland: 'duelGrass' };
 const SPECIAL_BY_KEY = { tile_start: 'start', tile_end: 'end', tile_telin: 'telin', tile_telout: 'telout' };
 
 function normPass(v) {
@@ -165,9 +173,12 @@ export class Grid {
     }
     /** 1 = walkable terrain an operator cannot block on (floor, gate, goal, teleport…): the path tie-break penalty */
     this.unblockable = new Uint8Array(ROWS * COLS);
+    /** 1 = walkable 深水区 (terrain 'deepsea': tile_deepsea / tile_deepwater): the tie-break never walks into more of it */
+    this.deepWater = new Uint8Array(ROWS * COLS);
     for (let k = 0; k < ROWS * COLS; k++) {
       const t = this.tiles[k];
       this.unblockable[k] = t.pass === 'ALL' && !isBlockableTile(t) ? 1 : 0;
+      this.deepWater[k] = t.pass === 'ALL' && t.terrain === 'deepsea' ? 1 : 0;
     }
     /** obstacle bits per tile (OB_BLOCK | OB_CRATE) */
     this.obstacle = new Uint8Array(ROWS * COLS);
@@ -271,10 +282,10 @@ export class Grid {
 
   _buildField(er, ec, allowDiagonal, ignore) {
     const N = ROWS * COLS;
-    const f = { dest: -1, dist: null, parent: null, pen: null, next: null, official: null, cost: null, len: null, version: this.version, allowDiagonal, ignore };
+    const f = { dest: -1, dist: null, parent: null, pen: null, next: null, official: null, cost: null, deep: null, len: null, version: this.version, allowDiagonal, ignore };
     if (!this.inBounds(er, ec)) {
       const none = new Int32Array(N).fill(-1);
-      return Object.assign(f, { dist: none, parent: none, next: none, official: none, pen: new Int32Array(N), cost: new Int32Array(N) });
+      return Object.assign(f, { dist: none, parent: none, next: none, official: none, pen: new Int32Array(N), cost: new Int32Array(N), deep: new Int32Array(N) });
     }
     const dest = er * COLS + ec;
     f.dest = dest;
@@ -299,25 +310,30 @@ export class Grid {
       (n) => { for (let x = n, g = N; x >= 0 && g-- > 0; x = pref.parent[x]) onChain[x] = n; });
     // per tile, in increasing distance: the official pointer unless the preference one crosses strictly fewer
     // non-blockable tiles on the way to the destination — or as few while only skipping the official waypoint o, which
-    // then lies on the straight line to it and leads there (the same walk, one waypoint fewer)
+    // then lies on the straight line to it and leads there (the same walk, one waypoint fewer) — and no more 深水区
+    // than the official one (GitHub #375)
     const order = [];
     for (let k = 0; k < N; k++) if (dist[k] >= 0) order.push(k);
     order.sort((a, b) => dist[a] - dist[b] || a - b);
     const through = (a, b) => { let n = -unb[a]; crossTiles(a, b, (r, c) => { n += unb[r * COLS + c]; }); return n; };
+    const deepW = this.deepWater;
+    const wet = (a, b) => { let n = -deepW[a]; crossTiles(a, b, (r, c) => { n += deepW[r * COLS + c]; }); return n; };
     const next = new Int32Array(N).fill(-1);
     const cost = new Int32Array(N);
+    const deep = new Int32Array(N);
     for (const k of order) {
       const o = nextO[k], p = nextP[k];
       if (o < 0) continue; // the destination
-      let use = o, best = through(k, o) + cost[o];
+      let use = o, best = through(k, o) + cost[o], bestWet = wet(k, o) + deep[o];
       if (p >= 0 && p !== o) {
-        const cp = through(k, p) + cost[p];
-        if (cp < best || (cp === best && next[o] === p && onSegment(k, o, p))) { use = p; best = cp; }
+        const cp = through(k, p) + cost[p], wp = wet(k, p) + deep[p];
+        if (wp <= bestWet && (cp < best || (cp === best && next[o] === p && onSegment(k, o, p)))) { use = p; best = cp; bestWet = wp; }
       }
       next[k] = use;
       cost[k] = best;
+      deep[k] = bestWet;
     }
-    return Object.assign(f, { dist, parent: pref.parent, pen: pref.pen, next, official: nextO, cost });
+    return Object.assign(f, { dist, parent: pref.parent, pen: pref.pen, next, official: nextO, cost, deep });
   }
 
   /**
@@ -340,7 +356,7 @@ export class Grid {
     dist[dest] = 0;
     push(dest);
     inQ[dest] = 1;
-    while (qh < qt) {
+    while (qh < qt) { // loop-cap: BFS queue
       const cur = q[qh++];
       inQ[cur] = 0;
       const r = (cur / COLS) | 0, c = cur - r * COLS;
@@ -367,7 +383,7 @@ export class Grid {
     if (!f.len) f.len = new Float64Array(ROWS * COLS).fill(-1);
     const stack = [];
     let x = k;
-    while (x >= 0 && f.len[x] < 0) {
+    while (x >= 0 && f.len[x] < 0) { // loop-cap: flow parent chain
       if (x === f.dest || f.next[x] < 0) { f.len[x] = 0; break; }
       stack.push(x);
       x = f.next[x];
@@ -376,7 +392,7 @@ export class Grid {
     for (let i = stack.length - 1; i >= 0; i--) {
       const a = stack[i], b = f.next[a];
       const ar = (a / COLS) | 0, ac = a - ar * COLS, br = (b / COLS) | 0, bc = b - br * COLS;
-      f.len[a] = f.len[b] + Math.hypot(br - ar, bc - ac);
+      f.len[a] = f.len[b] + hypot(br - ar, bc - ac);
     }
     return f.len[k];
   }
@@ -394,7 +410,7 @@ export class Grid {
     if (f.dist[start] < 0) return null;
     const out = [[sr, sc]];
     let k = start, guard = ROWS * COLS;
-    while (k !== goal && guard-- > 0) {
+    while (k !== goal && guard-- > 0) { // loop-cap: path guard
       k = f.next[k];
       if (k < 0) return null;
       out.push([(k / COLS) | 0, k % COLS]);
@@ -420,7 +436,7 @@ export class Grid {
   /** Length (tiles) of a polyline of [r,c] points. */
   static pathLength(pts) {
     let len = 0;
-    for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    for (let i = 1; i < pts.length; i++) len += hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
     return len;
   }
 }
@@ -433,8 +449,9 @@ export class Grid {
  * @property {Int32Array} pen non-blockable tiles on that raw chain (tile included, destination excluded)
  * @property {Int32Array} official smoothed parent of the pure official algorithm
  * @property {Int32Array} next the tile to walk straight toward (official, or the preference pointer when it crosses fewer
- *   non-blockable tiles — see the module header)
+ *   non-blockable tiles and no more 深水区 — see the module header)
  * @property {Int32Array} cost non-blockable tiles the route of `next` crosses from the tile (excluded) to the destination
+ * @property {Int32Array} deep 深水区 tiles the route of `next` crosses from the tile (excluded) to the destination
  * @property {Float64Array|null} len memoised smoothed length (fieldLength)
  */
 
@@ -450,7 +467,7 @@ function smoothChains(parent, dist, los, begin) {
     if (dist[n] < 0 || next[n] < 0) continue;
     if (begin) begin(n);
     let b = next[n];
-    while (next[b] >= 0 && los(n, next[b])) b = next[b];
+    while (next[b] >= 0 && los(n, next[b])) b = next[b]; // loop-cap: line-of-sight chain on the grid
     next[n] = b;
   }
   return next;
@@ -470,7 +487,7 @@ function bresenhamClear(a, b, clear) {
   const sr = r1 > r ? 1 : -1, sc = c1 > c ? 1 : -1;
   let err = dc - dr;
   if (!clear(r, c)) return false;
-  while (r !== r1 || c !== c1) {
+  while (r !== r1 || c !== c1) { // loop-cap: one cell per step on a grid segment
     const e2 = 2 * err;
     let nr = r, nc = c;
     if (e2 > -dr) { err -= dr; nc += sc; }
@@ -489,7 +506,7 @@ function segmentClear(a, b, clear) {
   if (r !== r1 && c !== c1) return false;
   const sr = Math.sign(r1 - r), sc = Math.sign(c1 - c);
   if (!clear(r, c)) return false;
-  while (r !== r1 || c !== c1) {
+  while (r !== r1 || c !== c1) { // loop-cap: one cell per step on a grid segment
     r += sr; c += sc;
     if (!clear(r, c)) return false;
   }
@@ -505,7 +522,7 @@ export function bresenhamTiles(a, b) {
   let err = dc - dr;
   const out = [[r, c]];
   let guard = 256;
-  while ((r !== r1 || c !== c1) && guard-- > 0) {
+  while ((r !== r1 || c !== c1) && guard-- > 0) { // loop-cap: cell walk guard
     const e2 = 2 * err;
     if (e2 > -dr) { err -= dr; c += sc; }
     if (e2 < dc) { err += dc; r += sr; }

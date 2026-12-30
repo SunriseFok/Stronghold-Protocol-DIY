@@ -499,11 +499,11 @@ const YONGYE_CATCHUP_HOOKS = Object.freeze([
 ]);
 
 // 永夜: whenever any bond's permanent layer count (`ctx.layers(bondId)` = `ps.layers[bondId]`, temporary layers ignored)
-// reaches 50, 100, 150... for the first time, grant 1 random chess whose primary/first bond (`c.bonds[0]`) is that bond
+// reaches 40, 80, 120... for the first time, grant 1 random chess whose primary/first bond (`c.bonds[0]`) is that bond
 // and whose tier <= current shop level. Registers triggered milestones BEFORE `grantChess` / `获得时`, retains pending
 // owed rewards when bench (`hand` + `temp`) is full or no legal candidate exists yet, and never triggers on shop refresh.
 K.band_yongye_bond_layer_milestone_char = (ps) => {
-  const stepOf = () => Math.max(1, int(ps[0]?.step, 50));
+  const stepOf = () => Math.max(1, int(ps[0]?.step, 40));
   const perStep = () => Math.max(1, int(ps[0]?.count, 1));
   const hasStowSpace = (ctx) => ctx.hand().some((x) => x == null) || ctx.temp().some((x) => x == null);
 
@@ -542,6 +542,12 @@ K.band_yongye_bond_layer_milestone_char = (ps) => {
               const c = ctx.gd.chess(cid);
               return !!(c && Array.isArray(c.bonds) && c.bonds[0] === bondId);
             },
+          }) || ctx.rollChess({
+            maxTier,
+            filter: (cid) => {
+              const c = ctx.gd.chess(cid);
+              return !!(c && Array.isArray(c.bonds) && c.bonds.includes(bondId));
+            },
           });
           if (!picked) break;
           ctx.incCounter(owedKey, -1);
@@ -575,7 +581,7 @@ K.band_yongye_bond_layer_milestone_char = (ps) => {
 
 const BUILTIN_CUSTOM_BAND_BUFFS = Object.freeze({
   band_fuxiao: Object.freeze([Object.freeze({ key: 'band_fuxiao_sell_normal_shop_price', p: Object.freeze({ count: 2 }) })]),
-  band_yongye: Object.freeze([Object.freeze({ key: 'band_yongye_bond_layer_milestone_char', p: Object.freeze({ step: 50, count: 1 }) })]),
+  band_yongye: Object.freeze([Object.freeze({ key: 'band_yongye_bond_layer_milestone_char', p: Object.freeze({ step: 40, count: 1 }) })]),
 });
 
 // ---------------------------------------------------------------------------------------------------------------

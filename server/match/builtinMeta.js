@@ -38,6 +38,24 @@ const paramsOf = (ctx, item) => {
   return rec && rec.params && typeof rec.params === 'object' ? rec.params : {};
 };
 
+function toastNothing(ctx, ev, chessName = null) {
+  const who = ctx.gd.item(ev.item?.id)?.name || '装备';
+  ctx.toast(chessName ? `${who}：卡池中已没有${chessName}` : `${who}：没有可获得的干员`, 'warn');
+}
+
+function rollShopEquip(ctx, maxTier, exclude) {
+  const table = ctx.gd.shopItemsByTier;
+  if (!table || typeof table !== 'object') return null;
+  const list = [];
+  const cap = Math.max(1, int(maxTier, 1));
+  for (let t = 1; t <= cap; t++) {
+    const row = table[t];
+    if (!row) continue;
+    for (const id of row) if (!exclude.includes(id)) list.push(id);
+  }
+  return list.length ? ctx.rng.pick(list) : null;
+}
+
 /** random chess sharing at least one bond with `bonds`, tier ≤ maxTier */
 function rollSameBond(ctx, bonds, maxTier, exclude = null) {
   const set = new Set(bonds);
@@ -232,6 +250,168 @@ const ITEM_HANDLERS = {
       ctx.addBounty(card);
     },
   },
+  // 规程装备商店 buff handlers
+  use_equip_reward_same_tier: {
+    onEquip(ctx, ev) {
+      const base = ctx.gd.baseIdOf(ev.target.id);
+      const owned = [...ctx.board(), ...ctx.hand(), ...ctx.temp()].filter((p) => p && p.kind === 'chess' && !p.golden && ctx.gd.baseIdOf(p.id) === base).length;
+      if (owned >= 2) {
+        if (!ctx.grantChess(base, { requirePool: false })) toastNothing(ctx, ev, ctx.gd.chess(base)?.name || null);
+        return;
+      }
+      const tier = ctx.gd.tierOf(ev.target.id);
+      const id = ctx.rollChess({ tier, ignoreCounts: true, filter: (cid) => ctx.gd.tierOf(cid) === tier });
+      if (!id || !ctx.grantChess(id, { requirePool: false })) toastNothing(ctx, ev);
+    },
+  },
+  equip_use_deploy: {
+    onEquip(ctx, ev) { ctx.setDeployCapAtLeast(int(paramsOf(ctx, ev.item).count, 9)); },
+  },
+  use_equip_spe_goods_first_bond: {
+    onEquip(ctx, ev) {
+      const p = paramsOf(ctx, ev.item);
+      const n = Math.max(1, int(p.option_count, 3));
+      const picks = Math.max(1, int(p.select_count, 1));
+      const first = ctx.pieceBonds(ev.target.uid)[0];
+      if (!first) { toastNothing(ctx, ev); return; }
+      const ids = [];
+      for (let k = 0; k < n; k++) { const id = rollSameBond(ctx, [first], ctx.shopLevel(), ids); if (id) ids.push(id); }
+      if (ids.length) ctx.offerChess(ids, { source: 'item', picks: Math.min(picks, ids.length) });
+      else toastNothing(ctx, ev);
+    },
+  },
+  equip_tier_recr_gift: {
+    onEquip(ctx, ev) {
+      const target = ctx.piece(ev.target.uid);
+      if (!target) return;
+      if (ctx.chessRecord(target.id)?.isDiy) { ev.error = 'BAD_TARGET'; ev.detail = 'diy'; return; }
+      const tier = ctx.gd.tierOf(target.id);
+      const p = paramsOf(ctx, ev.item);
+      const n = Math.max(1, int(p.refresh_cnt, 2));
+      const picks = Math.max(1, int(p.choice_cnt, 1));
+      const bonds = ctx.pieceBonds(target.uid);
+      const original = target.id;
+      ctx.destroyPiece(target.uid);
+      const ids = [];
+      for (let k = 0; k < n; k++) {
+        let id = null;
+        for (let t = tier; t >= 1 && !id; t--) id = ctx.rollChess({ tier: t, filter: (x) => !ids.includes(x) });
+        if (id) ids.push(id);
+      }
+      if (ids.length) ctx.offerChess(ids, { source: 'item', tier, picks: Math.min(picks, ids.length) });
+      const to = mostBondMate(ctx, bonds);
+      if (to) ctx.addEffect({ id: `gift:${ev.item.uid}`, key: 'effect:builtin_gift', hidden: true, battle: false, params: { toPlayerId: to.playerId, chessId: original, bonds } });
+    },
+  },
+  use_equip_next_gold: {
+    onEquip(ctx, ev) { ctx.addPendingFunds(int(paramsOf(ctx, ev.item).count, 2)); },
+  },
+  equip_destory_first_bond_char: {
+    onEquip(ctx, ev) {
+      const n = Math.max(1, int(paramsOf(ctx, ev.item).count, 1));
+      const first = ctx.pieceBonds(ev.target.uid)[0];
+      let got = 0;
+      if (first) {
+        for (let k = 0; k < n; k++) {
+          const id = ctx.rollChess({ bond: first, maxTier: ctx.shopLevel() });
+          if (id && ctx.grantChess(id)) got++;
+        }
+      }
+      if (!got) toastNothing(ctx, ev);
+    },
+  },
+  use_equip_take_shop: {
+    onEquip(ctx, ev) {
+      const n = Math.max(1, int(paramsOf(ctx, ev.item).count, 1));
+      const tried = new Set();
+      for (let k = 0; k < n; k++) {
+        const slots = ctx.shopSlots();
+        const idx = slots.map((s, i) => (s && s.kind === 'chess' && !s.sold && !tried.has(i) ? i : -1)).filter((i) => i >= 0);
+        if (!idx.length) break;
+        const i = ctx.rng.pick(idx);
+        const got = ctx.grantChess(slots[i].id);
+        if (got) ctx.setShopSlot(i, null);
+        else { tried.add(i); k--; }
+      }
+    },
+  },
+  use_equip_bond_layer: {
+    onEquip(ctx, ev) {
+      const n = int(paramsOf(ctx, ev.item).layer, 3);
+      for (const b of ctx.pieceBonds(ev.target.uid)) ctx.addLayers(b, n, { requireActive: false, reason: 'item' });
+    },
+  },
+  prep_end_act_bond: {
+    onPrepEnd(ctx) {
+      const { piece, holder } = ctx.source;
+      if (!piece || !holder) return;
+      const n = Math.max(1, int(paramsOf(ctx, piece).count, 1));
+      for (const b of ctx.pieceBonds(holder.uid)) ctx.addLayers(b, n, { requireActive: true, reason: 'item' });
+    },
+  },
+  equip_destory_gain_coin: {
+    onEquip(ctx, ev) {
+      const p = paramsOf(ctx, ev.item);
+      const grown = ctx.counter(`passbook:${ev.item.uid}`);
+      const pay = int(p.value, 0) + (Number.isFinite(grown) ? grown : 0);
+      if (pay > 0) ctx.addFunds(pay, 'item');
+    },
+  },
+  use_equip_spe_goods_equip: {
+    onEquip(ctx, ev) {
+      const p = paramsOf(ctx, ev.item);
+      const n = Math.max(1, int(p.option_count, 3));
+      const picks = Math.max(1, int(p.select_count, 1));
+      const ids = [];
+      for (let k = 0; k < n; k++) {
+        const id = rollShopEquip(ctx, ctx.shopLevel(), ids);
+        if (id) ids.push(id);
+      }
+      if (ids.length) ctx.offerItems(ids, { source: 'item', picks: Math.min(picks, ids.length) });
+      else toastNothing(ctx, ev);
+    },
+  },
+  equip_use_main_bond: {
+    onEquip(ctx, ev) {
+      const first = ctx.pieceBonds(ev.target.uid)[0] || null;
+      const maxTier = ctx.shopLevel();
+      const n = ctx.shopSlots().length;
+      const chessCount = ctx.gd.shopSlots(maxTier).chess;
+      const used = [];
+      for (let i = 0; i < n; i++) {
+        if (i >= chessCount) {
+          const id = ctx.rollItem({ maxTier });
+          ctx.setShopSlot(i, id ? { kind: 'item', id } : null);
+          continue;
+        }
+        let id = first ? ctx.rollChess({ maxTier, bond: first, filter: (x) => !used.includes(x) }) : null;
+        if (!id) id = ctx.rollChess({ maxTier, filter: (x) => !used.includes(x) });
+        if (!id) id = ctx.rollChess({ maxTier });
+        if (id) used.push(id);
+        ctx.setShopSlot(i, id ? { kind: 'chess', id } : null);
+      }
+    },
+  },
+};
+
+/** 定期存折 grows once per round start while held in hand or temp. */
+const PASSBOOK_HOLD = {
+  onRoundStart(ctx) {
+    const walk = (list) => {
+      if (!Array.isArray(list)) return;
+      for (const p of list) {
+        if (!p || p.kind !== 'item') continue;
+        const rec = ctx.gd.item(p.id);
+        if (!rec || !Array.isArray(rec.buffs) || !rec.buffs.some((b) => b && b.key === 'equip_destory_gain_coin')) continue;
+        const delta = int(rec.params && rec.params.delta, 1);
+        const n = Math.max(1, int(rec.params && rec.params.n, 1));
+        const step = delta * n;
+        if (step !== 0) ctx.incCounter(`passbook:${p.uid}`, step);
+      }
+    };
+    walk(ctx.hand());
+    walk(ctx.temp());
+  },
 };
 
 /** Persistent EffectRef handlers used by built-ins and 机变 defaults. */
@@ -312,6 +492,12 @@ export function registerBuiltins(reg, data = null) {
     reg.register(`item:${key}`, mergeHandlers(handlers, buffKeys));
   }
   for (const [k, h] of Object.entries(EFFECT_HANDLERS)) reg.register(`effect:${k}`, h);
+  for (const rec of Object.values(items)) {
+    if (rec && Array.isArray(rec.buffs) && rec.buffs.some((b) => b && b.key === 'equip_destory_gain_coin')) {
+      reg.global('passbook_hold', PASSBOOK_HOLD);
+      break;
+    }
+  }
   return reg;
 }
 

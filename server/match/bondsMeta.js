@@ -194,12 +194,14 @@ export function activatedLayers(bonds) {
  * off: true }` — the strip's grey 本局禁用 discs; never in computeBonds, so never in the battle input.
  * @param {import('./gamedata.js').GameData} gd
  * @param {ReturnType<typeof computeBonds>} bonds
- * @param {{ full?: boolean, off?: ReturnType<typeof offBondCounts> }} [opts] full → include thresholds/countsHand (m.private)
+ * @param {{ tempLayers?: Record<string, number>|null, full?: boolean, off?: ReturnType<typeof offBondCounts> }} [opts] full → include thresholds/countsHand (m.private)
  */
-export function bondList(gd, bonds, { full = false, off = null } = {}) {
+export function bondList(gd, bonds, { full = false, off = null, tempLayers = null } = {}) {
+  const temp = tempLayers && typeof tempLayers === 'object' ? tempLayers : {};
   const order = new Map(gd.bondIds.map((id, i) => [id, i]));
   const list = [];
   const extras = (e) => {
+    if (!(gd.regulationLayers && gd.bond(e.bondId)?.noStack) && temp[e.bondId] > 0) e.tempLayers = temp[e.bondId];
     if (!full) return e;
     const bond = gd.bond(e.bondId);
     e.thresholds = bond ? thresholdsOf(bond) : [];
@@ -207,8 +209,10 @@ export function bondList(gd, bonds, { full = false, off = null } = {}) {
     return e;
   };
   for (const [bondId, b] of Object.entries(bonds || {})) {
-    if (!(b.count > 0 || b.layers > 0 || b.active)) continue;
-    const e = { bondId, count: b.count, active: b.active, tier: b.tier, layers: b.layers };
+    const noStack = gd.regulationLayers && gd.bond(bondId)?.noStack;
+    const layers = noStack ? 0 : b.layers;
+    if (!(b.count > 0 || b.active || (!noStack && (layers > 0 || temp[bondId] > 0)))) continue;
+    const e = { bondId, count: b.count, active: b.active, tier: b.tier, layers };
     if (b.harmony > 0) e.harmony = b.harmony;
     list.push(extras(e));
   }

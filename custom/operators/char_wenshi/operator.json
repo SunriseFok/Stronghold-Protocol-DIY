@@ -1,0 +1,516 @@
+{
+  "id": "char_wenshi",
+  "enabled": true,
+  "garrisons": {
+    "garrison_wenshi_a": {
+      "garrisonId": "garrison_wenshi_a",
+      "level": 1,
+      "charLevel": 1,
+      "desc": "<战斗中>每当一名我方干员开启主动技能时，使已激活的【奥术】、【精准】永久层数+4（单场战斗各上限16层）",
+      "descRaw": "<@ba.kw><战斗中></>每当一名我方干员开启主动技能时，使已激活的<@ba.kw>【奥术】</>、<@ba.kw>【精准】</>永久层数<@ba.vup>+4</>（单场战斗各上限16层）",
+      "eventType": "IN_BATTLE",
+      "eventTypeDesc": "战斗中",
+      "effectType": "ADD_BOND_IN_BATTLE",
+      "effectKey": "act_custom_gar_ally_active_skill",
+      "triggerTime": -1,
+      "bb": {
+        "bond_add_count": 4,
+        "max_add_count_per_battle": 16,
+        "max_trigger_cnt": 4
+      },
+      "bbStr": {
+        "key": "act_custom_gar_ally_active_skill",
+        "bond_type": "bond_by_id",
+        "bond_id": "arcaneShip,preciShip",
+        "bond_add_type": "by_count"
+      }
+    },
+    "garrison_wenshi_b": {
+      "garrisonId": "garrison_wenshi_b",
+      "level": 2,
+      "charLevel": 2,
+      "desc": "<战斗中>每当一名我方干员开启主动技能时，使已激活的【奥术】、【精准】永久层数+8（单场战斗各上限32层）",
+      "descRaw": "<@ba.kw><战斗中></>每当一名我方干员开启主动技能时，使已激活的<@ba.kw>【奥术】</>、<@ba.kw>【精准】</>永久层数<@ba.vup>+8</>（单场战斗各上限32层）",
+      "eventType": "IN_BATTLE",
+      "eventTypeDesc": "战斗中",
+      "effectType": "ADD_BOND_IN_BATTLE",
+      "effectKey": "act_custom_gar_ally_active_skill",
+      "triggerTime": -1,
+      "bb": {
+        "bond_add_count": 8,
+        "max_add_count_per_battle": 32,
+        "max_trigger_cnt": 4
+      },
+      "bbStr": {
+        "key": "act_custom_gar_ally_active_skill",
+        "bond_type": "bond_by_id",
+        "bond_id": "arcaneShip,preciShip",
+        "bond_add_type": "by_count"
+      }
+    }
+  },
+  "chess": {
+    "chess_wenshi_a": {
+      "chessId": "chess_wenshi_a",
+      "baseId": "chess_wenshi_a",
+      "goldenId": "chess_wenshi_b",
+      "isGolden": false,
+      "tier": 4,
+      "visible": true,
+      "isHidden": false,
+      "isDiy": false,
+      "charId": "char_wenshi",
+      "name": "温氏",
+      "appellation": "Wenshi",
+      "profession": "SPECIAL",
+      "subProfessionId": "geek",
+      "subProfessionName": "怪杰",
+      "position": "RANGED",
+      "rarity": 6,
+      "phase": 2,
+      "charLevel": 90,
+      "bonds": [
+        "arcaneShip",
+        "preciShip"
+      ],
+      "garrisonIds": [
+        "garrison_wenshi_a"
+      ],
+      "price": 3,
+      "sellPrice": 1,
+      "upgradeNum": 3,
+      "stats": {
+        "maxHp": 2100,
+        "atk": 630,
+        "def": 150,
+        "res": 10,
+        "cost": 14,
+        "blockCnt": 1,
+        "bat": 1.3,
+        "aspd": 100,
+        "respawnTime": 70,
+        "spRecovery": 1,
+        "moveSpeed": 1,
+        "tauntLevel": 0,
+        "massLevel": 0
+      },
+      "rangeId": "3-3",
+      "rangeGrid": [
+        [1, 0], [1, 1], [1, 2], [1, 3],
+        [0, 0], [0, 1], [0, 2], [0, 3],
+        [-1, 0], [-1, 1], [-1, 2], [-1, 3]
+      ],
+      "dmgType": "arts",
+      "attackKind": "ranged",
+      "projectile": "arrow",
+      "canHitFly": true,
+      "trait": {
+        "desc": "自身生命会不断流失（每秒流失3%最大生命）",
+        "descRaw": "自身生命会不断流失（每秒流失<@ba.kw>3%</>最大生命）",
+        "bb": {
+          "hp_ratio": 0.03
+        },
+        "bbStr": {},
+        "rangeGrid": null
+      },
+      "skill": {
+        "skillId": "skchr_wenshi_3",
+        "iconId": "skchr_wenshi_3",
+        "name": "之死靡它",
+        "level": 10,
+        "desc": "攻击同时以至多3个目标为对象（优先我方干员，不足3人时剩余名额攻击范围内敌人并按100%全额伤害结算）；第一天赋鼓舞比例提升至25%、攻击速度加成提升至+35；每次攻击使各自命中的我方干员恢复1点技力（锁技力期间不生效）",
+        "descRaw": "攻击同时以至多<@ba.vup>3</>个目标为对象（优先我方干员，不足3人时剩余名额攻击范围内敌人并按<@ba.vup>100%</>全额伤害结算）；第一天赋<@ba.kw>鼓舞</>比例提升至<@ba.vup>25%</>、攻击速度加成提升至<@ba.vup>+35</>；每次攻击使各自命中的我方干员恢复<@ba.vup>1</>点技力（锁技力期间不生效）",
+        "skillType": "MANUAL",
+        "durationType": "NONE",
+        "duration": 20,
+        "spType": "INCREASE_WITH_TIME",
+        "spCost": 35,
+        "initSp": 20,
+        "maxChargeTime": 1,
+        "increment": 1,
+        "bb": {
+          "max_target": 3,
+          "inspire_ratio": 0.25,
+          "aspd": 35,
+          "sp_grant": 1
+        },
+        "bbStr": {},
+        "rangeId": null,
+        "rangeGrid": null,
+        "prefabId": "skchr_wenshi_3",
+        "trigger": {
+          "rule": "DEFAULT",
+          "rawRule": "DEFAULT",
+          "customRangeGrid": null
+        },
+        "index": 2,
+        "overrideTokenKey": null,
+        "isDefault": true
+      },
+      "skills": [
+        {
+          "skillId": "skcom_atk_up[3]",
+          "iconId": "skcom_atk_up[3]",
+          "name": "攻击力强化·γ型",
+          "level": 10,
+          "desc": "攻击力+100%",
+          "descRaw": "攻击力<@ba.vup>+100%</>",
+          "skillType": "MANUAL",
+          "durationType": "NONE",
+          "duration": 30,
+          "spType": "INCREASE_WITH_TIME",
+          "spCost": 30,
+          "initSp": 15,
+          "maxChargeTime": 1,
+          "increment": 1,
+          "bb": {
+            "atk": 1.0
+          },
+          "bbStr": {},
+          "rangeId": null,
+          "rangeGrid": null,
+          "prefabId": "skcom_atk_up",
+          "trigger": {
+            "rule": "DEFAULT",
+            "rawRule": "DEFAULT",
+            "customRangeGrid": null
+          },
+          "index": 0,
+          "overrideTokenKey": null,
+          "isDefault": false
+        },
+        {
+          "skillId": "skchr_wenshi_2",
+          "iconId": "skchr_wenshi_2",
+          "name": "落炭",
+          "level": 10,
+          "desc": "阻挡数-1，攻击变为二连击，自身获得隐匿（持续时间无限）",
+          "descRaw": "阻挡数<@ba.vdown>-1</>，攻击变为二连击，自身获得<@ba.kw>隐匿</>（持续时间无限）",
+          "skillType": "MANUAL",
+          "durationType": "NONE",
+          "duration": -1,
+          "spType": "INCREASE_WITH_TIME",
+          "spCost": 0,
+          "initSp": 0,
+          "maxChargeTime": 1,
+          "increment": 1,
+          "bb": {
+            "block_cnt": -1,
+            "attack_times": 2
+          },
+          "bbStr": {},
+          "rangeId": null,
+          "rangeGrid": null,
+          "prefabId": "skchr_wenshi_2",
+          "trigger": {
+            "rule": "SP_FULL",
+            "rawRule": "SP_FULL",
+            "customRangeGrid": null
+          },
+          "index": 1,
+          "overrideTokenKey": null,
+          "isDefault": false
+        },
+        {
+          "skillId": "skchr_wenshi_3",
+          "iconId": "skchr_wenshi_3",
+          "name": "之死靡它",
+          "level": 10,
+          "desc": "攻击同时以至多3个目标为对象（优先我方干员，不足3人时剩余名额攻击范围内敌人并按100%全额伤害结算）；第一天赋鼓舞比例提升至25%、攻击速度加成提升至+35；每次攻击使各自命中的我方干员恢复1点技力（锁技力期间不生效）",
+          "descRaw": "攻击同时以至多<@ba.vup>3</>个目标为对象（优先我方干员，不足3人时剩余名额攻击范围内敌人并按<@ba.vup>100%</>全额伤害结算）；第一天赋<@ba.kw>鼓舞</>比例提升至<@ba.vup>25%</>、攻击速度加成提升至<@ba.vup>+35</>；每次攻击使各自命中的我方干员恢复<@ba.vup>1</>点技力（锁技力期间不生效）",
+          "skillType": "MANUAL",
+          "durationType": "NONE",
+          "duration": 20,
+          "spType": "INCREASE_WITH_TIME",
+          "spCost": 35,
+          "initSp": 20,
+          "maxChargeTime": 1,
+          "increment": 1,
+          "bb": {
+            "max_target": 3,
+            "inspire_ratio": 0.25,
+            "aspd": 35,
+            "sp_grant": 1
+          },
+          "bbStr": {},
+          "rangeId": null,
+          "rangeGrid": null,
+          "prefabId": "skchr_wenshi_3",
+          "trigger": {
+            "rule": "DEFAULT",
+            "rawRule": "DEFAULT",
+            "customRangeGrid": null
+          },
+          "index": 2,
+          "overrideTokenKey": null,
+          "isDefault": true
+        }
+      ],
+      "talents": [
+        {
+          "name": "夜诊",
+          "desc": "攻击造成法术伤害；攻击范围内存在我方干员时优先攻击我方干员；攻击我方干员时改为造成自身攻击力15%的法术伤害，并使其获得温氏当前攻击力15%的攻击力鼓舞与+20攻击速度，持续4秒（不叠加，刷新时间）",
+          "descRaw": "攻击造成法术伤害；攻击范围内存在我方干员时优先攻击我方干员；攻击我方干员时改为造成自身攻击力<@ba.vup>15%</>的法术伤害，并使其获得温氏当前攻击力<@ba.vup>15%</>的攻击力<@ba.kw>鼓舞</>与<@ba.vup>+20</>攻击速度，持续<@ba.vup>4</>秒（不叠加，刷新时间）",
+          "bb": {
+            "ally_dmg_scale": 0.15,
+            "inspire_ratio": 0.15,
+            "aspd": 20,
+            "duration": 4
+          },
+          "rangeGrid": null
+        },
+        {
+          "name": "请罪",
+          "desc": "攻击力初始-50%，自身生命值每损失1%，攻击力+2.5%（生命值为1时达到+200%）",
+          "descRaw": "攻击力初始<@ba.vdown>-50%</>，自身生命值每损失<@ba.kw>1%</>，攻击力<@ba.vup>+2.5%</>（生命值为1时达到<@ba.vup>+200%</>）",
+          "bb": {
+            "init_atk": -0.5,
+            "atk_per_pct": 0.025,
+            "max_atk": 2.0
+          },
+          "rangeGrid": null
+        }
+      ],
+      "tokens": []
+    },
+    "chess_wenshi_b": {
+      "chessId": "chess_wenshi_b",
+      "baseId": "chess_wenshi_a",
+      "goldenId": "chess_wenshi_b",
+      "isGolden": true,
+      "tier": 4,
+      "visible": true,
+      "isHidden": false,
+      "isDiy": false,
+      "charId": "char_wenshi",
+      "name": "温氏",
+      "appellation": "Wenshi",
+      "profession": "SPECIAL",
+      "subProfessionId": "geek",
+      "subProfessionName": "怪杰",
+      "position": "RANGED",
+      "rarity": 6,
+      "phase": 2,
+      "charLevel": 90,
+      "bonds": [
+        "arcaneShip",
+        "preciShip"
+      ],
+      "garrisonIds": [
+        "garrison_wenshi_b"
+      ],
+      "price": 3,
+      "sellPrice": 1,
+      "upgradeNum": 0,
+      "stats": {
+        "maxHp": 2730,
+        "atk": 788,
+        "def": 180,
+        "res": 10,
+        "cost": 14,
+        "blockCnt": 1,
+        "bat": 1.3,
+        "aspd": 100,
+        "respawnTime": 70,
+        "spRecovery": 1,
+        "moveSpeed": 1,
+        "tauntLevel": 0,
+        "massLevel": 0
+      },
+      "rangeId": "3-3",
+      "rangeGrid": [
+        [1, 0], [1, 1], [1, 2], [1, 3],
+        [0, 0], [0, 1], [0, 2], [0, 3],
+        [-1, 0], [-1, 1], [-1, 2], [-1, 3]
+      ],
+      "dmgType": "arts",
+      "attackKind": "ranged",
+      "projectile": "arrow",
+      "canHitFly": true,
+      "trait": {
+        "desc": "自身生命会不断流失（每秒流失3%最大生命）",
+        "descRaw": "自身生命会不断流失（每秒流失<@ba.kw>3%</>最大生命）",
+        "bb": {
+          "hp_ratio": 0.03
+        },
+        "bbStr": {},
+        "rangeGrid": null
+      },
+      "skill": {
+        "skillId": "skchr_wenshi_3",
+        "iconId": "skchr_wenshi_3",
+        "name": "之死靡它",
+        "level": 10,
+        "desc": "攻击同时以至多3个目标为对象（优先我方干员，不足3人时剩余名额攻击范围内敌人并按100%全额伤害结算）；第一天赋鼓舞比例提升至25%、攻击速度加成提升至+35；每次攻击使各自命中的我方干员恢复1点技力（锁技力期间不生效）",
+        "descRaw": "攻击同时以至多<@ba.vup>3</>个目标为对象（优先我方干员，不足3人时剩余名额攻击范围内敌人并按<@ba.vup>100%</>全额伤害结算）；第一天赋<@ba.kw>鼓舞</>比例提升至<@ba.vup>25%</>、攻击速度加成提升至<@ba.vup>+35</>；每次攻击使各自命中的我方干员恢复<@ba.vup>1</>点技力（锁技力期间不生效）",
+        "skillType": "MANUAL",
+        "durationType": "NONE",
+        "duration": 20,
+        "spType": "INCREASE_WITH_TIME",
+        "spCost": 35,
+        "initSp": 20,
+        "maxChargeTime": 1,
+        "increment": 1,
+        "bb": {
+          "max_target": 3,
+          "inspire_ratio": 0.25,
+          "aspd": 35,
+          "sp_grant": 1
+        },
+        "bbStr": {},
+        "rangeId": null,
+        "rangeGrid": null,
+        "prefabId": "skchr_wenshi_3",
+        "trigger": {
+          "rule": "DEFAULT",
+          "rawRule": "DEFAULT",
+          "customRangeGrid": null
+        },
+        "index": 2,
+        "overrideTokenKey": null,
+        "isDefault": true
+      },
+      "skills": [
+        {
+          "skillId": "skcom_atk_up[3]",
+          "iconId": "skcom_atk_up[3]",
+          "name": "攻击力强化·γ型",
+          "level": 10,
+          "desc": "攻击力+100%",
+          "descRaw": "攻击力<@ba.vup>+100%</>",
+          "skillType": "MANUAL",
+          "durationType": "NONE",
+          "duration": 30,
+          "spType": "INCREASE_WITH_TIME",
+          "spCost": 30,
+          "initSp": 15,
+          "maxChargeTime": 1,
+          "increment": 1,
+          "bb": {
+            "atk": 1.0
+          },
+          "bbStr": {},
+          "rangeId": null,
+          "rangeGrid": null,
+          "prefabId": "skcom_atk_up",
+          "trigger": {
+            "rule": "DEFAULT",
+            "rawRule": "DEFAULT",
+            "customRangeGrid": null
+          },
+          "index": 0,
+          "overrideTokenKey": null,
+          "isDefault": false
+        },
+        {
+          "skillId": "skchr_wenshi_2",
+          "iconId": "skchr_wenshi_2",
+          "name": "落炭",
+          "level": 10,
+          "desc": "阻挡数-1，攻击变为二连击，自身获得隐匿（持续时间无限）",
+          "descRaw": "阻挡数<@ba.vdown>-1</>，攻击变为二连击，自身获得<@ba.kw>隐匿</>（持续时间无限）",
+          "skillType": "MANUAL",
+          "durationType": "NONE",
+          "duration": -1,
+          "spType": "INCREASE_WITH_TIME",
+          "spCost": 0,
+          "initSp": 0,
+          "maxChargeTime": 1,
+          "increment": 1,
+          "bb": {
+            "block_cnt": -1,
+            "attack_times": 2
+          },
+          "bbStr": {},
+          "rangeId": null,
+          "rangeGrid": null,
+          "prefabId": "skchr_wenshi_2",
+          "trigger": {
+            "rule": "SP_FULL",
+            "rawRule": "SP_FULL",
+            "customRangeGrid": null
+          },
+          "index": 1,
+          "overrideTokenKey": null,
+          "isDefault": false
+        },
+        {
+          "skillId": "skchr_wenshi_3",
+          "iconId": "skchr_wenshi_3",
+          "name": "之死靡它",
+          "level": 10,
+          "desc": "攻击同时以至多3个目标为对象（优先我方干员，不足3人时剩余名额攻击范围内敌人并按100%全额伤害结算）；第一天赋鼓舞比例提升至25%、攻击速度加成提升至+35；每次攻击使各自命中的我方干员恢复1点技力（锁技力期间不生效）",
+          "descRaw": "攻击同时以至多<@ba.vup>3</>个目标为对象（优先我方干员，不足3人时剩余名额攻击范围内敌人并按<@ba.vup>100%</>全额伤害结算）；第一天赋<@ba.kw>鼓舞</>比例提升至<@ba.vup>25%</>、攻击速度加成提升至<@ba.vup>+35</>；每次攻击使各自命中的我方干员恢复<@ba.vup>1</>点技力（锁技力期间不生效）",
+          "skillType": "MANUAL",
+          "durationType": "NONE",
+          "duration": 20,
+          "spType": "INCREASE_WITH_TIME",
+          "spCost": 35,
+          "initSp": 20,
+          "maxChargeTime": 1,
+          "increment": 1,
+          "bb": {
+            "max_target": 3,
+            "inspire_ratio": 0.25,
+            "aspd": 35,
+            "sp_grant": 1
+          },
+          "bbStr": {},
+          "rangeId": null,
+          "rangeGrid": null,
+          "prefabId": "skchr_wenshi_3",
+          "trigger": {
+            "rule": "DEFAULT",
+            "rawRule": "DEFAULT",
+            "customRangeGrid": null
+          },
+          "index": 2,
+          "overrideTokenKey": null,
+          "isDefault": true
+        }
+      ],
+      "talents": [
+        {
+          "name": "夜诊",
+          "desc": "攻击造成法术伤害；攻击范围内存在我方干员时优先攻击我方干员；攻击我方干员时改为造成自身攻击力15%的法术伤害，并使其获得温氏当前攻击力15%的攻击力鼓舞与+20攻击速度，持续4秒（不叠加，刷新时间）",
+          "descRaw": "攻击造成法术伤害；攻击范围内存在我方干员时优先攻击我方干员；攻击我方干员时改为造成自身攻击力<@ba.vup>15%</>的法术伤害，并使其获得温氏当前攻击力<@ba.vup>15%</>的攻击力<@ba.kw>鼓舞</>与<@ba.vup>+20</>攻击速度，持续<@ba.vup>4</>秒（不叠加，刷新时间）",
+          "bb": {
+            "ally_dmg_scale": 0.15,
+            "inspire_ratio": 0.15,
+            "aspd": 20,
+            "duration": 4
+          },
+          "rangeGrid": null
+        },
+        {
+          "name": "请罪",
+          "desc": "攻击力初始-50%，自身生命值每损失1%，攻击力+2.5%（生命值为1时达到+200%）",
+          "descRaw": "攻击力初始<@ba.vdown>-50%</>，自身生命值每损失<@ba.kw>1%</>，攻击力<@ba.vup>+2.5%</>（生命值为1时达到<@ba.vup>+200%</>）",
+          "bb": {
+            "init_atk": -0.5,
+            "atk_per_pct": 0.025,
+            "max_atk": 2.0
+          },
+          "rangeGrid": null
+        }
+      ],
+      "tokens": []
+    }
+  },
+  "assets": {
+    "char": {
+      "avatar": "/custom-assets/char_wenshi/avatar.png",
+      "portrait": "/custom-assets/char_wenshi/portrait.png",
+      "chibi": {
+        "scale": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "idle": "/custom-assets/char_wenshi/idle.png"
+      }
+    },
+    "skills": {
+      "skchr_wenshi_2": "/custom-assets/char_wenshi/skill2.png",
+      "skchr_wenshi_3": "/custom-assets/char_wenshi/skill3.png"
+    }
+  }
+}

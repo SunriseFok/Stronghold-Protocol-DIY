@@ -893,7 +893,7 @@ export class Match {
         // nobody can watch an eliminated player (g.watch refuses them, they have no field) and the result screen reads
         // m.result's own bonds, so their layers would only cost every m.public bytes for the rest of the match
         // (the mode-off bonds with members included, `off: true`, as in m.private — bondsMeta.offBondCounts)
-        bonds: ps.alive ? bondList(this.gd, ps.bondsView(), { off: offBondCounts(this.gd, ps) }) : [],
+        bonds: ps.alive ? bondList(this.gd, ps.bondsView(), { tempLayers: ps.tempLayers, off: offBondCounts(this.gd, ps) }) : [],
         fieldId: this.fieldOf(ps),
         status: this.statusOf(ps),
         autoplay: ps.autoplay,
@@ -1756,9 +1756,10 @@ export class Match {
       // Items gained as the previous prep ended waited unmerged (acquireItem deferMerge). Merge them now, before
       // this prep's onPrepStart grants and before the player acts — not in endPrep, which runs in the same prep
       // that granted them and would take an equipped copy off for the fight about to start.
-      ps.checkItemMerges();
+      ps.checkItemMerges({ releaseDeferred: true });
       ps.recompute();
       this.dispatch(ps, 'onPrepStart', { round: this.round });
+      delete ps.tempLayers;
       ps.recompute();
     }
     // solo / single-human matches: untimed (soloUntimed); co-op: the round's prepTime
@@ -1995,6 +1996,14 @@ export class Match {
         const ps = this.players.get(pid);
         const gains = pp && pp.layerGains && typeof pp.layerGains === 'object' ? pp.layerGains : null;
         if (ps && gains && Object.keys(gains).length) { ps.pendingLayerGains = { ...gains }; ps.dirty(); }
+        const tempGains = pp && pp.tempLayerGains && typeof pp.tempLayerGains === 'object' ? pp.tempLayerGains : null;
+        if (ps && tempGains && Object.keys(tempGains).length) {
+          const bal = {};
+          for (const [id, amount] of Object.entries(tempGains)) {
+            if (this.gd.bond(id) && Number.isFinite(amount) && amount >= 1) bal[id] = Math.min(10000, Math.floor(amount));
+          }
+          if (Object.keys(bal).length) { ps.tempLayers = bal; ps.dirty(); }
+        }
       }
     }
     for (const f of this.fields) f.live = false;

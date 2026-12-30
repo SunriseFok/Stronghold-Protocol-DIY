@@ -770,7 +770,9 @@ export function validateClientResult(spec, raw, { gd = null } = {}) {
       const p = raw.perPlayer[pid];
       if (!p || typeof p !== 'object') return bad('player');
       const own = B.players.get(pid);
-      if (!Number.isInteger(p.killed) || !Number.isInteger(p.total) || p.killed < 0 || p.killed > p.total || p.total > B.maxTotal) return bad('counts');
+      // `killed` counts every counted knock-out — a runtime split child / summon too — while `total` counts only the
+      // enemies the round scheduled, so `killed ≤ total` no longer holds: bound it by maxTotal instead, like `total`
+      if (!Number.isInteger(p.killed) || !Number.isInteger(p.total) || p.killed < 0 || p.killed > B.maxTotal || p.total > B.maxTotal) return bad('counts');
       const leaked = [];
       for (const l of Array.isArray(p.leaked) ? p.leaked : []) {
         if (!l || typeof l.enemyKey !== 'string') return bad('leak');
@@ -809,7 +811,7 @@ export function validateClientResult(spec, raw, { gd = null } = {}) {
         leaked.push(e);
       }
       const countedLeaks = leaked.filter((l) => l.counted !== false).length;
-      if (!bossLike && countedLeaks > p.total + B.spawnCount) return bad('leaks > total');
+      if (!bossLike && countedLeaks > p.total + B.maxTotal) return bad('leaks > total');
       if (typeof p.perfect !== 'boolean' || p.perfect !== (countedLeaks === 0)) return bad('perfect');
       const layerGains = {};
       for (const [bondId, n] of Object.entries(p.layerGains || {})) {
@@ -821,6 +823,21 @@ export function validateClientResult(spec, raw, { gd = null } = {}) {
         if (gd && typeof gd.bond === 'function' && !gd.bond(bondId)) return bad('bond');
         if (n > 0 && own.bonds && !own.bonds.has(bondId)) return bad('layer bond');
         if (n > 0) layerGains[bondId] = n;
+      }
+      const tempLayerGains = {};
+      if (p.tempLayerGains && typeof p.tempLayerGains === 'object') {
+        // [ASSUMED] a sanity bound, not a proof (round 83, the PR #923 review): a modified client could report up to the
+        // ledger's 10000 and a later 联防 would fight with them. At most 8 per counted knock-out (乌萨斯 at 6 members 4 +
+        // 塔露拉 精锐 4) plus 200 for the battle-start and equipment sources (烈夏 +8 a copy, 多功能补剂 up to 24 a copy).
+        const tempBound = Math.min(1e4, 8 * p.killed + 200);
+        for (const [bondId, rawN] of Object.entries(p.tempLayerGains)) {
+          const n = Math.floor(Number(rawN));
+          if (!finiteIn(n, 0, tempBound)) return bad('temp layers');
+          if (n > 0 && spec.kind === 'unite') return bad('layers disabled');
+          if (gd && typeof gd.bond === 'function' && !gd.bond(bondId)) return bad('temp bond');
+          if (n > 0 && gd?.regulationLayers && gd.bond(bondId)?.noStack) return bad('no-stack layers');
+          if (n > 0) tempLayerGains[bondId] = n;
+        }
       }
       const coins = Number(p.coins) || 0;
       if (!finiteIn(coins, 0, B.bountyCoins + 1e-6)) return bad('coins');
@@ -855,7 +872,7 @@ export function validateClientResult(spec, raw, { gd = null } = {}) {
       perPlayer[pid] = {
         killed: p.killed, total: p.total, leaked, perfect: countedLeaks === 0, layerGains, coins,
         damageDealt: stat(p.damageDealt), bossDamage: stat(p.bossDamage), healingDone: stat(p.healingDone), deaths: Math.trunc(stat(p.deaths)),
-        unitsEnd, unitStats,
+        unitsEnd, unitStats, ...(Object.keys(tempLayerGains).length ? { tempLayerGains } : {}),
       };
     }
     if (coinsSum > B.bountyCoins + 1e-6) return bad('coins');

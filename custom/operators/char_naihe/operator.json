@@ -1,0 +1,537 @@
+{
+  "id": "char_naihe",
+  "enabled": true,
+  "garrisons": {
+    "garrison_naihe_a": {
+      "garrisonId": "garrison_naihe_a",
+      "level": 1,
+      "charLevel": 1,
+      "desc": "<进入休整期时>自身和身后一格的干员，所有已激活盟约永久层数+3",
+      "descRaw": "<@ba.kw><进入休整期时></>自身和身后一格的干员，所有已激活盟约永久层数<@ba.vup>+3</>",
+      "eventType": "SERVER_PREP_START",
+      "eventTypeDesc": "进入休整期时",
+      "effectType": "SERVER_ADD_BOND_POSITION",
+      "effectKey": "SERVER_ADD_BOND_POSITION",
+      "triggerTime": -1,
+      "bb": {
+        "count": 3
+      },
+      "bbStr": {
+        "dir": "behind",
+        "conditionkey": "character_target_inboard"
+      }
+    },
+    "garrison_naihe_b": {
+      "garrisonId": "garrison_naihe_b",
+      "level": 2,
+      "charLevel": 2,
+      "desc": "<进入休整期时>自身和身后一格的干员，所有已激活盟约永久层数+6",
+      "descRaw": "<@ba.kw><进入休整期时></>自身和身后一格的干员，所有已激活盟约永久层数<@ba.vup>+6</>",
+      "eventType": "SERVER_PREP_START",
+      "eventTypeDesc": "进入休整期时",
+      "effectType": "SERVER_ADD_BOND_POSITION",
+      "effectKey": "SERVER_ADD_BOND_POSITION",
+      "triggerTime": -1,
+      "bb": {
+        "count": 6
+      },
+      "bbStr": {
+        "dir": "behind",
+        "conditionkey": "character_target_inboard"
+      }
+    }
+  },
+  "chess": {
+    "chess_naihe_a": {
+      "chessId": "chess_naihe_a",
+      "baseId": "chess_naihe_a",
+      "goldenId": "chess_naihe_b",
+      "isGolden": false,
+      "tier": 3,
+      "visible": true,
+      "isHidden": false,
+      "isDiy": false,
+      "charId": "char_naihe",
+      "name": "奈何",
+      "appellation": "Naihe",
+      "profession": "MEDIC",
+      "subProfessionId": "chainhealer",
+      "subProfessionName": "链愈师",
+      "position": "RANGED",
+      "rarity": 6,
+      "phase": 2,
+      "charLevel": 90,
+      "bonds": [
+        "preciShip",
+        "visiShip"
+      ],
+      "garrisonIds": [
+        "garrison_naihe_a"
+      ],
+      "price": 3,
+      "sellPrice": 1,
+      "upgradeNum": 3,
+      "stats": {
+        "maxHp": 1685,
+        "atk": 508,
+        "def": 205,
+        "res": 0,
+        "cost": 18,
+        "blockCnt": 1,
+        "bat": 2.85,
+        "aspd": 100,
+        "respawnTime": 70,
+        "spRecovery": 1,
+        "moveSpeed": 1,
+        "tauntLevel": 0,
+        "massLevel": 0
+      },
+      "rangeId": "y-2",
+      "rangeGrid": [
+        [1, -1], [1, 0], [1, 1], [1, 2],
+        [0, -1], [0, 0], [0, 1], [0, 2],
+        [-1, -1], [-1, 0], [-1, 1], [-1, 2]
+      ],
+      "dmgType": "heal",
+      "attackKind": "heal",
+      "projectile": "orb",
+      "canHitFly": false,
+      "trait": {
+        "desc": "恢复友方单位生命，且会在3个友方单位间跳跃，每次跳跃治疗量降低25%",
+        "descRaw": "恢复友方单位生命，且会在<@ba.kw>3</>个友方单位间跳跃，每次跳跃治疗量降低25%",
+        "bb": {
+          "attack@chain.max_target": 3,
+          "attack@chain.atk_scale": 0.75
+        },
+        "bbStr": {},
+        "rangeGrid": null
+      },
+      "skill": {
+        "skillId": "skchr_naihe_3",
+        "iconId": "skchr_naihe_3",
+        "name": "有生无死的恒常",
+        "level": 10,
+        "desc": "开启时对前方攻击范围内生命上限最高的1名我方干员施加「贤医」（若场上存在尚未进入二阶段的惟时，则无视范围与朝向优先对其施加；3秒后将该干员直接击倒），同时对范围内所有敌人造成150%攻击力的法术伤害（每有1名敌人附加目标当前生命值5%的法术伤害，上限30%），并为场上所有我方干员提供等额于本次最高单次敌方伤害的屏障；技能期间攻击力+100%，攻击速度+100，第二天赋庇护提升至2倍（拥有屏障提升至5倍，最高90%），范围内我方干员攻击力+50%、攻击速度+50，受到奈何治疗溢出的50%转化为屏障；技能期间获得的屏障可叠加，上限不超过各自生命上限的80%（持续至技能结束）",
+        "descRaw": "开启时对前方攻击范围内生命上限最高的1名我方干员施加<@ba.kw>「贤医」</>（若场上存在尚未进入二阶段的<@ba.kw>惟时</>，则无视范围与朝向优先对其施加；3秒后将该干员<@ba.vdown>直接击倒</>），同时对范围内所有敌人造成<@ba.vup>150%</>攻击力的法术伤害（每有1名敌人附加目标当前生命值<@ba.vup>5%</>的法术伤害，上限<@ba.vup>30%</>），并为场上所有我方干员提供等额于本次最高单次敌方伤害的<@ba.kw>屏障</>；技能期间攻击力<@ba.vup>+100%</>，攻击速度<@ba.vup>+100</>，第二天赋庇护提升至<@ba.vup>2</>倍（拥有屏障提升至<@ba.vup>5</>倍，最高<@ba.vup>90%</>），范围内我方干员攻击力<@ba.vup>+50%</>、攻击速度<@ba.vup>+50</>，受到奈何治疗溢出的<@ba.vup>50%</>转化为屏障；技能期间获得的屏障可叠加，上限不超过各自生命上限的<@ba.vup>80%</>（持续至技能结束）",
+        "skillType": "MANUAL",
+        "durationType": "NONE",
+        "duration": 80,
+        "spType": "INCREASE_WITH_TIME",
+        "spCost": 60,
+        "initSp": 48,
+        "maxChargeTime": 1,
+        "increment": 1,
+        "bb": {
+          "atk": 1.0,
+          "attack_speed": 100,
+          "ally_atk": 0.5,
+          "ally_aspd": 50,
+          "dmg_scale": 1.5,
+          "hp_pct_per_enemy": 0.05,
+          "hp_pct_max": 0.3,
+          "shield_cap_ratio": 0.8,
+          "overheal_shield_ratio": 0.5,
+          "shelter_mul": 2,
+          "shelter_shield_mul": 5,
+          "xianyi_delay": 3
+        },
+        "bbStr": {},
+        "rangeId": null,
+        "rangeGrid": null,
+        "prefabId": "skchr_naihe_3",
+        "trigger": {
+          "rule": "DEFAULT",
+          "rawRule": "DEFAULT",
+          "customRangeGrid": null
+        },
+        "index": 2,
+        "overrideTokenKey": null,
+        "isDefault": true
+      },
+      "skills": [
+        {
+          "skillId": "skcom_atk_up[3]",
+          "iconId": "skcom_atk_up[3]",
+          "name": "攻击力强化·γ型",
+          "level": 10,
+          "desc": "攻击力+100%",
+          "descRaw": "攻击力<@ba.vup>+100%</>",
+          "skillType": "MANUAL",
+          "durationType": "NONE",
+          "duration": 30,
+          "spType": "INCREASE_WITH_TIME",
+          "spCost": 30,
+          "initSp": 15,
+          "maxChargeTime": 1,
+          "increment": 1,
+          "bb": {
+            "atk": 1.0
+          },
+          "bbStr": {},
+          "rangeId": null,
+          "rangeGrid": null,
+          "prefabId": "skcom_atk_up",
+          "trigger": {
+            "rule": "DEFAULT",
+            "rawRule": "DEFAULT",
+            "customRangeGrid": null
+          },
+          "index": 0,
+          "overrideTokenKey": null,
+          "isDefault": false
+        },
+        {
+          "skillId": "skcom_quickattack[3]",
+          "iconId": "skcom_quickattack[3]",
+          "name": "迅捷打击·γ型",
+          "level": 10,
+          "desc": "攻击力+45%，攻击速度+45",
+          "descRaw": "攻击力<@ba.vup>+45%</>，攻击速度<@ba.vup>+45</>",
+          "skillType": "MANUAL",
+          "durationType": "NONE",
+          "duration": 35,
+          "spType": "INCREASE_WITH_TIME",
+          "spCost": 35,
+          "initSp": 15,
+          "maxChargeTime": 1,
+          "increment": 1,
+          "bb": {
+            "atk": 0.45,
+            "attack_speed": 45
+          },
+          "bbStr": {},
+          "rangeId": null,
+          "rangeGrid": null,
+          "prefabId": "skcom_quickattack",
+          "trigger": {
+            "rule": "DEFAULT",
+            "rawRule": "DEFAULT",
+            "customRangeGrid": null
+          },
+          "index": 1,
+          "overrideTokenKey": null,
+          "isDefault": false
+        },
+        {
+          "skillId": "skchr_naihe_3",
+          "iconId": "skchr_naihe_3",
+          "name": "有生无死的恒常",
+          "level": 10,
+          "desc": "开启时对前方攻击范围内生命上限最高的1名我方干员施加「贤医」（若场上存在尚未进入二阶段的惟时，则无视范围与朝向优先对其施加；3秒后将该干员直接击倒），同时对范围内所有敌人造成150%攻击力的法术伤害（每有1名敌人附加目标当前生命值5%的法术伤害，上限30%），并为场上所有我方干员提供等额于本次最高单次敌方伤害的屏障；技能期间攻击力+100%，攻击速度+100，第二天赋庇护提升至2倍（拥有屏障提升至5倍，最高90%），范围内我方干员攻击力+50%、攻击速度+50，受到奈何治疗溢出的50%转化为屏障；技能期间获得的屏障可叠加，上限不超过各自生命上限的80%（持续至技能结束）",
+          "descRaw": "开启时对前方攻击范围内生命上限最高的1名我方干员施加<@ba.kw>「贤医」</>（若场上存在尚未进入二阶段的<@ba.kw>惟时</>，则无视范围与朝向优先对其施加；3秒后将该干员<@ba.vdown>直接击倒</>），同时对范围内所有敌人造成<@ba.vup>150%</>攻击力的法术伤害（每有1名敌人附加目标当前生命值<@ba.vup>5%</>的法术伤害，上限<@ba.vup>30%</>），并为场上所有我方干员提供等额于本次最高单次敌方伤害的<@ba.kw>屏障</>；技能期间攻击力<@ba.vup>+100%</>，攻击速度<@ba.vup>+100</>，第二天赋庇护提升至<@ba.vup>2</>倍（拥有屏障提升至<@ba.vup>5</>倍，最高<@ba.vup>90%</>），范围内我方干员攻击力<@ba.vup>+50%</>、攻击速度<@ba.vup>+50</>，受到奈何治疗溢出的<@ba.vup>50%</>转化为屏障；技能期间获得的屏障可叠加，上限不超过各自生命上限的<@ba.vup>80%</>（持续至技能结束）",
+          "skillType": "MANUAL",
+          "durationType": "NONE",
+          "duration": 80,
+          "spType": "INCREASE_WITH_TIME",
+          "spCost": 60,
+          "initSp": 48,
+          "maxChargeTime": 1,
+          "increment": 1,
+          "bb": {
+            "atk": 1.0,
+            "attack_speed": 100,
+            "ally_atk": 0.5,
+            "ally_aspd": 50,
+            "dmg_scale": 1.5,
+            "hp_pct_per_enemy": 0.05,
+            "hp_pct_max": 0.3,
+            "shield_cap_ratio": 0.8,
+            "overheal_shield_ratio": 0.5,
+            "shelter_mul": 2,
+            "shelter_shield_mul": 5,
+            "xianyi_delay": 3
+          },
+          "bbStr": {},
+          "rangeId": null,
+          "rangeGrid": null,
+          "prefabId": "skchr_naihe_3",
+          "trigger": {
+            "rule": "DEFAULT",
+            "rawRule": "DEFAULT",
+            "customRangeGrid": null
+          },
+          "index": 2,
+          "overrideTokenKey": null,
+          "isDefault": true
+        }
+      ],
+      "talents": [
+        {
+          "name": "悬壶天生",
+          "desc": "部署后立即获得12点技力",
+          "descRaw": "部署后立即获得<@ba.vup>12</>点技力",
+          "bb": {
+            "sp": 12
+          },
+          "rangeGrid": null
+        },
+        {
+          "name": "余音",
+          "desc": "攻击范围内的我方干员获得15%庇护；惟时在场时，自身攻击力+15%、攻击速度+15，提供的庇护基础值提升至25%",
+          "descRaw": "攻击范围内的我方干员获得<@ba.vup>15%</><@ba.kw>庇护</>；<@ba.kw>惟时</>在场时，自身攻击力<@ba.vup>+15%</>、攻击速度<@ba.vup>+15</>，提供的庇护基础值提升至<@ba.vup>25%</>",
+          "bb": {
+            "shelter": 0.15,
+            "weishi_shelter": 0.25,
+            "weishi_atk": 0.15,
+            "weishi_aspd": 15
+          },
+          "rangeGrid": null
+        }
+      ],
+      "tokens": []
+    },
+    "chess_naihe_b": {
+      "chessId": "chess_naihe_b",
+      "baseId": "chess_naihe_a",
+      "goldenId": "chess_naihe_b",
+      "isGolden": true,
+      "tier": 3,
+      "visible": true,
+      "isHidden": false,
+      "isDiy": false,
+      "charId": "char_naihe",
+      "name": "奈何",
+      "appellation": "Naihe",
+      "profession": "MEDIC",
+      "subProfessionId": "chainhealer",
+      "subProfessionName": "链愈师",
+      "position": "RANGED",
+      "rarity": 6,
+      "phase": 2,
+      "charLevel": 90,
+      "bonds": [
+        "preciShip",
+        "visiShip"
+      ],
+      "garrisonIds": [
+        "garrison_naihe_b"
+      ],
+      "price": 3,
+      "sellPrice": 1,
+      "upgradeNum": 0,
+      "stats": {
+        "maxHp": 2190,
+        "atk": 635,
+        "def": 246,
+        "res": 0,
+        "cost": 18,
+        "blockCnt": 1,
+        "bat": 2.85,
+        "aspd": 100,
+        "respawnTime": 70,
+        "spRecovery": 1,
+        "moveSpeed": 1,
+        "tauntLevel": 0,
+        "massLevel": 0
+      },
+      "rangeId": "y-2",
+      "rangeGrid": [
+        [1, -1], [1, 0], [1, 1], [1, 2],
+        [0, -1], [0, 0], [0, 1], [0, 2],
+        [-1, -1], [-1, 0], [-1, 1], [-1, 2]
+      ],
+      "dmgType": "heal",
+      "attackKind": "heal",
+      "projectile": "orb",
+      "canHitFly": false,
+      "trait": {
+        "desc": "恢复友方单位生命，且会在3个友方单位间跳跃，每次跳跃治疗量降低25%",
+        "descRaw": "恢复友方单位生命，且会在<@ba.kw>3</>个友方单位间跳跃，每次跳跃治疗量降低25%",
+        "bb": {
+          "attack@chain.max_target": 3,
+          "attack@chain.atk_scale": 0.75
+        },
+        "bbStr": {},
+        "rangeGrid": null
+      },
+      "skill": {
+        "skillId": "skchr_naihe_3",
+        "iconId": "skchr_naihe_3",
+        "name": "有生无死的恒常",
+        "level": 10,
+        "desc": "开启时对前方攻击范围内生命上限最高的1名我方干员施加「贤医」（若场上存在尚未进入二阶段的惟时，则无视范围与朝向优先对其施加；3秒后将该干员直接击倒），同时对范围内所有敌人造成150%攻击力的法术伤害（每有1名敌人附加目标当前生命值5%的法术伤害，上限30%），并为场上所有我方干员提供等额于本次最高单次敌方伤害的屏障；技能期间攻击力+100%，攻击速度+100，第二天赋庇护提升至2倍（拥有屏障提升至5倍，最高90%），范围内我方干员攻击力+50%、攻击速度+50，受到奈何治疗溢出的50%转化为屏障；技能期间获得的屏障可叠加，上限不超过各自生命上限的80%（持续至技能结束）",
+        "descRaw": "开启时对前方攻击范围内生命上限最高的1名我方干员施加<@ba.kw>「贤医」</>（若场上存在尚未进入二阶段的<@ba.kw>惟时</>，则无视范围与朝向优先对其施加；3秒后将该干员<@ba.vdown>直接击倒</>），同时对范围内所有敌人造成<@ba.vup>150%</>攻击力的法术伤害（每有1名敌人附加目标当前生命值<@ba.vup>5%</>的法术伤害，上限<@ba.vup>30%</>），并为场上所有我方干员提供等额于本次最高单次敌方伤害的<@ba.kw>屏障</>；技能期间攻击力<@ba.vup>+100%</>，攻击速度<@ba.vup>+100</>，第二天赋庇护提升至<@ba.vup>2</>倍（拥有屏障提升至<@ba.vup>5</>倍，最高<@ba.vup>90%</>），范围内我方干员攻击力<@ba.vup>+50%</>、攻击速度<@ba.vup>+50</>，受到奈何治疗溢出的<@ba.vup>50%</>转化为屏障；技能期间获得的屏障可叠加，上限不超过各自生命上限的<@ba.vup>80%</>（持续至技能结束）",
+        "skillType": "MANUAL",
+        "durationType": "NONE",
+        "duration": 80,
+        "spType": "INCREASE_WITH_TIME",
+        "spCost": 60,
+        "initSp": 48,
+        "maxChargeTime": 1,
+        "increment": 1,
+        "bb": {
+          "atk": 1.0,
+          "attack_speed": 100,
+          "ally_atk": 0.5,
+          "ally_aspd": 50,
+          "dmg_scale": 1.5,
+          "hp_pct_per_enemy": 0.05,
+          "hp_pct_max": 0.3,
+          "shield_cap_ratio": 0.8,
+          "overheal_shield_ratio": 0.5,
+          "shelter_mul": 2,
+          "shelter_shield_mul": 5,
+          "xianyi_delay": 3
+        },
+        "bbStr": {},
+        "rangeId": null,
+        "rangeGrid": null,
+        "prefabId": "skchr_naihe_3",
+        "trigger": {
+          "rule": "DEFAULT",
+          "rawRule": "DEFAULT",
+          "customRangeGrid": null
+        },
+        "index": 2,
+        "overrideTokenKey": null,
+        "isDefault": true
+      },
+      "skills": [
+        {
+          "skillId": "skcom_atk_up[3]",
+          "iconId": "skcom_atk_up[3]",
+          "name": "攻击力强化·γ型",
+          "level": 10,
+          "desc": "攻击力+100%",
+          "descRaw": "攻击力<@ba.vup>+100%</>",
+          "skillType": "MANUAL",
+          "durationType": "NONE",
+          "duration": 30,
+          "spType": "INCREASE_WITH_TIME",
+          "spCost": 30,
+          "initSp": 15,
+          "maxChargeTime": 1,
+          "increment": 1,
+          "bb": {
+            "atk": 1.0
+          },
+          "bbStr": {},
+          "rangeId": null,
+          "rangeGrid": null,
+          "prefabId": "skcom_atk_up",
+          "trigger": {
+            "rule": "DEFAULT",
+            "rawRule": "DEFAULT",
+            "customRangeGrid": null
+          },
+          "index": 0,
+          "overrideTokenKey": null,
+          "isDefault": false
+        },
+        {
+          "skillId": "skcom_quickattack[3]",
+          "iconId": "skcom_quickattack[3]",
+          "name": "迅捷打击·γ型",
+          "level": 10,
+          "desc": "攻击力+45%，攻击速度+45",
+          "descRaw": "攻击力<@ba.vup>+45%</>，攻击速度<@ba.vup>+45</>",
+          "skillType": "MANUAL",
+          "durationType": "NONE",
+          "duration": 35,
+          "spType": "INCREASE_WITH_TIME",
+          "spCost": 35,
+          "initSp": 15,
+          "maxChargeTime": 1,
+          "increment": 1,
+          "bb": {
+            "atk": 0.45,
+            "attack_speed": 45
+          },
+          "bbStr": {},
+          "rangeId": null,
+          "rangeGrid": null,
+          "prefabId": "skcom_quickattack",
+          "trigger": {
+            "rule": "DEFAULT",
+            "rawRule": "DEFAULT",
+            "customRangeGrid": null
+          },
+          "index": 1,
+          "overrideTokenKey": null,
+          "isDefault": false
+        },
+        {
+          "skillId": "skchr_naihe_3",
+          "iconId": "skchr_naihe_3",
+          "name": "有生无死的恒常",
+          "level": 10,
+          "desc": "开启时对前方攻击范围内生命上限最高的1名我方干员施加「贤医」（若场上存在尚未进入二阶段的惟时，则无视范围与朝向优先对其施加；3秒后将该干员直接击倒），同时对范围内所有敌人造成150%攻击力的法术伤害（每有1名敌人附加目标当前生命值5%的法术伤害，上限30%），并为场上所有我方干员提供等额于本次最高单次敌方伤害的屏障；技能期间攻击力+100%，攻击速度+100，第二天赋庇护提升至2倍（拥有屏障提升至5倍，最高90%），范围内我方干员攻击力+50%、攻击速度+50，受到奈何治疗溢出的50%转化为屏障；技能期间获得的屏障可叠加，上限不超过各自生命上限的80%（持续至技能结束）",
+          "descRaw": "开启时对前方攻击范围内生命上限最高的1名我方干员施加<@ba.kw>「贤医」</>（若场上存在尚未进入二阶段的<@ba.kw>惟时</>，则无视范围与朝向优先对其施加；3秒后将该干员<@ba.vdown>直接击倒</>），同时对范围内所有敌人造成<@ba.vup>150%</>攻击力的法术伤害（每有1名敌人附加目标当前生命值<@ba.vup>5%</>的法术伤害，上限<@ba.vup>30%</>），并为场上所有我方干员提供等额于本次最高单次敌方伤害的<@ba.kw>屏障</>；技能期间攻击力<@ba.vup>+100%</>，攻击速度<@ba.vup>+100</>，第二天赋庇护提升至<@ba.vup>2</>倍（拥有屏障提升至<@ba.vup>5</>倍，最高<@ba.vup>90%</>），范围内我方干员攻击力<@ba.vup>+50%</>、攻击速度<@ba.vup>+50</>，受到奈何治疗溢出的<@ba.vup>50%</>转化为屏障；技能期间获得的屏障可叠加，上限不超过各自生命上限的<@ba.vup>80%</>（持续至技能结束）",
+          "skillType": "MANUAL",
+          "durationType": "NONE",
+          "duration": 80,
+          "spType": "INCREASE_WITH_TIME",
+          "spCost": 60,
+          "initSp": 48,
+          "maxChargeTime": 1,
+          "increment": 1,
+          "bb": {
+            "atk": 1.0,
+            "attack_speed": 100,
+            "ally_atk": 0.5,
+            "ally_aspd": 50,
+            "dmg_scale": 1.5,
+            "hp_pct_per_enemy": 0.05,
+            "hp_pct_max": 0.3,
+            "shield_cap_ratio": 0.8,
+            "overheal_shield_ratio": 0.5,
+            "shelter_mul": 2,
+            "shelter_shield_mul": 5,
+            "xianyi_delay": 3
+          },
+          "bbStr": {},
+          "rangeId": null,
+          "rangeGrid": null,
+          "prefabId": "skchr_naihe_3",
+          "trigger": {
+            "rule": "DEFAULT",
+            "rawRule": "DEFAULT",
+            "customRangeGrid": null
+          },
+          "index": 2,
+          "overrideTokenKey": null,
+          "isDefault": true
+        }
+      ],
+      "talents": [
+        {
+          "name": "悬壶天生",
+          "desc": "部署后立即获得12点技力",
+          "descRaw": "部署后立即获得<@ba.vup>12</>点技力",
+          "bb": {
+            "sp": 12
+          },
+          "rangeGrid": null
+        },
+        {
+          "name": "余音",
+          "desc": "攻击范围内的我方干员获得15%庇护；惟时在场时，自身攻击力+15%、攻击速度+15，提供的庇护基础值提升至25%",
+          "descRaw": "攻击范围内的我方干员获得<@ba.vup>15%</><@ba.kw>庇护</>；<@ba.kw>惟时</>在场时，自身攻击力<@ba.vup>+15%</>、攻击速度<@ba.vup>+15</>，提供的庇护基础值提升至<@ba.vup>25%</>",
+          "bb": {
+            "shelter": 0.15,
+            "weishi_shelter": 0.25,
+            "weishi_atk": 0.15,
+            "weishi_aspd": 15
+          },
+          "rangeGrid": null
+        }
+      ],
+      "tokens": []
+    }
+  },
+  "assets": {
+    "char": {
+      "avatar": "/custom-assets/char_naihe/avatar.png",
+      "portrait": "/custom-assets/char_naihe/portrait.png",
+      "chibi": {
+        "scale": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "idle": "/custom-assets/char_naihe/idle.png"
+      }
+    },
+    "skills": {
+      "skchr_naihe_3": "/custom-assets/char_naihe/skill3.png"
+    }
+  }
+}

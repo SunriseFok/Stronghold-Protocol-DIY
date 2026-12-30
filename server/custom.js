@@ -101,6 +101,42 @@ export function validateBandRecord(id, rec) {
   return null;
 }
 
+/** Validate a single custom garrison (卫戍特质) record. */
+export function validateGarrisonRecord(id, rec) {
+  if (!SAFE_ID.test(id)) return `invalid garrisonId "${id}"`;
+  if (!isObj(rec)) return `${id}: record must be an object`;
+  if (rec.garrisonId !== id) return `${id}: garrisonId mismatch (${rec.garrisonId})`;
+  if (typeof rec.eventType !== 'string' || !rec.eventType.trim()) return `${id}: missing eventType`;
+  const key = typeof rec.effectKey === 'string' && rec.effectKey.trim() ? rec.effectKey : rec.effectType;
+  if (typeof key !== 'string' || !key.trim()) return `${id}: missing effectKey/effectType`;
+  return null;
+}
+
+function normalizeGarrisonRecord(id, rec) {
+  const effectKey = typeof rec.effectKey === 'string' && rec.effectKey.trim()
+    ? rec.effectKey.trim()
+    : rec.effectType.trim();
+  const effectType = typeof rec.effectType === 'string' && rec.effectType.trim()
+    ? rec.effectType.trim()
+    : effectKey;
+  const golden = id.endsWith('_b');
+  return {
+    garrisonId: id,
+    level: Number.isInteger(rec.level) ? rec.level : (golden ? 2 : 1),
+    charLevel: Number.isInteger(rec.charLevel) ? rec.charLevel : (golden ? 2 : 1),
+    desc: rec.desc || '',
+    descRaw: rec.descRaw || rec.desc || '',
+    eventType: rec.eventType.trim(),
+    eventTypeDesc: rec.eventTypeDesc || '',
+    effectType,
+    effectKey,
+    triggerTime: Number.isFinite(rec.triggerTime) ? rec.triggerTime : -1,
+    bb: isObj(rec.bb) ? rec.bb : {},
+    bbStr: isObj(rec.bbStr) ? rec.bbStr : {},
+    ...rec,
+  };
+}
+
 /**
  * Read and validate `custom/config.json` and `custom/operators/<id>/{operator.json, kit.js}` synchronously.
  * Bad operator files or syntax-broken kits are logged and skipped without crashing.
@@ -116,6 +152,7 @@ export function readCustomContent(customDir, { log = console } = {}) {
     testBench: [],
     operators: [],
     chess: {},
+    garrisons: {},
     bands: {},
     effects: {},
     assets: { chars: {}, skills: {}, skillsById: {}, bands: {} },
@@ -155,6 +192,7 @@ export function readCustomContent(customDir, { log = console } = {}) {
     testBench,
     operators: [],
     chess: {},
+    garrisons: {},
     bands: {},
     effects: {},
     assets: { chars: {}, skills: {}, skillsById: {}, bands: {} },
@@ -226,6 +264,27 @@ export function readCustomContent(customDir, { log = console } = {}) {
     }
   }
 
+  // Optional custom garrisons (`custom/garrisons.json`)
+  const garrisonsPath = path.join(customDir, 'garrisons.json');
+  if (fs.existsSync(garrisonsPath)) {
+    try {
+      const parsedGarrisons = JSON.parse(fs.readFileSync(garrisonsPath, 'utf8'));
+      if (isObj(parsedGarrisons)) {
+        for (const [gid, grec] of Object.entries(parsedGarrisons)) {
+          if (!isObj(grec) || grec.enabled === false) continue;
+          const err = validateGarrisonRecord(gid, grec);
+          if (err) {
+            log.error?.(`[custom] skipping garrison ${gid}: ${err}`);
+            continue;
+          }
+          out.garrisons[gid] = normalizeGarrisonRecord(gid, grec);
+        }
+      }
+    } catch (e) {
+      log.error?.(`[custom] failed to parse ${garrisonsPath}: ${e.message}`);
+    }
+  }
+
   if (!fs.existsSync(opsRoot)) return out;
 
   let entries = [];
@@ -280,6 +339,19 @@ export function readCustomContent(customDir, { log = console } = {}) {
       continue;
     }
 
+    // Optional per-operator custom garrisons (`op.garrisons`)
+    if (isObj(op.garrisons)) {
+      for (const [gid, grec] of Object.entries(op.garrisons)) {
+        if (!isObj(grec) || grec.enabled === false) continue;
+        const err = validateGarrisonRecord(gid, grec);
+        if (err) {
+          log.error?.(`[custom] skipping ${opId} garrison ${gid}: ${err}`);
+          continue;
+        }
+        out.garrisons[gid] = normalizeGarrisonRecord(gid, grec);
+      }
+    }
+
     // Merge operator chess records
     for (const [cid, rec] of Object.entries(op.chess)) {
       out.chess[cid] = rec;
@@ -303,6 +375,11 @@ export function readCustomContent(customDir, { log = console } = {}) {
     if (isObj(op.assets)) {
       if (isObj(op.assets.char)) {
         out.assets.chars[opId] = { ...(out.assets.chars[opId] || {}), ...op.assets.char };
+        for (const rec of Object.values(op.chess)) {
+          if (isObj(rec) && typeof rec.charId === 'string' && SAFE_ID.test(rec.charId) && rec.charId !== opId) {
+            out.assets.chars[rec.charId] = { ...(out.assets.chars[rec.charId] || {}), ...op.assets.char };
+          }
+        }
       }
       if (isObj(op.assets.chars)) {
         for (const [ck, cv] of Object.entries(op.assets.chars)) {
@@ -356,12 +433,48 @@ export function mergeCustomIntoData(dataMap, customState) {
   if (!customState || !customState.enabled) return dataMap;
 
   const hasOps = Object.keys(customState.chess).length > 0;
+  const hasGarrisons = Object.keys(customState.garrisons || {}).length > 0;
   const hasBands = Object.keys(customState.bands || {}).length > 0;
   const hasBench = customState.testBench.length > 0;
-  if (!hasOps && !hasBands && !hasBench) return dataMap;
+  if (!hasOps && !hasGarrisons && !hasBands && !hasBench) return dataMap;
 
   if (hasOps) {
     dataMap.chess = { ...(isObj(dataMap.chess) ? dataMap.chess : {}), ...customState.chess };
+    if (isObj(dataMap.bonds)) {
+      const nextBonds = { ...dataMap.bonds };
+      const touched = new Set();
+      for (const rec of Object.values(customState.chess)) {
+        if (!isObj(rec) || rec.isGolden || rec.isDiy || !Array.isArray(rec.bonds)) continue;
+        const cid = rec.chessId;
+        const isVis = rec.visible !== false && !rec.isHidden;
+        for (const bondId of rec.bonds) {
+          const b = nextBonds[bondId];
+          if (!isObj(b)) continue;
+          const cur = touched.has(bondId) ? b : {
+            ...b,
+            members: Array.isArray(b.members) ? [...b.members] : [],
+            visibleMembers: Array.isArray(b.visibleMembers) ? [...b.visibleMembers] : [],
+          };
+          if (!cur.members.includes(cid)) cur.members.push(cid);
+          if (isVis && !cur.visibleMembers.includes(cid)) cur.visibleMembers.push(cid);
+          nextBonds[bondId] = cur;
+          touched.add(bondId);
+        }
+      }
+      const sortByTier = (a, b) => {
+        const ta = dataMap.chess[a]?.tier ?? 99;
+        const tb = dataMap.chess[b]?.tier ?? 99;
+        return (ta - tb) || (a < b ? -1 : a > b ? 1 : 0);
+      };
+      for (const bondId of touched) {
+        nextBonds[bondId].members.sort(sortByTier);
+        nextBonds[bondId].visibleMembers.sort(sortByTier);
+      }
+      dataMap.bonds = nextBonds;
+    }
+  }
+  if (hasGarrisons) {
+    dataMap.garrisons = { ...(isObj(dataMap.garrisons) ? dataMap.garrisons : {}), ...customState.garrisons };
   }
   if (hasBands) {
     dataMap.bands = { ...(isObj(dataMap.bands) ? dataMap.bands : {}), ...customState.bands };

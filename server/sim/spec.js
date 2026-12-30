@@ -273,7 +273,7 @@ export function resultDigest(result) {
   const players = Object.keys(per).sort().map((pid) => {
     const p = per[pid] || {};
     const lg = p.layerGains && typeof p.layerGains === 'object' ? p.layerGains : {};
-    return [
+    const row = [
       pid,
       p.killed | 0, p.total | 0, !!p.perfect, r4(p.coins),
       Object.keys(lg).sort().map((k) => [k, r4(lg[k])]),
@@ -282,6 +282,10 @@ export function resultDigest(result) {
       Math.round(Number(p.damageDealt) || 0), Math.round(Number(p.bossDamage) || 0),
       (Array.isArray(p.unitsEnd) ? p.unitsEnd : []).map((u) => [u && u.uid, r4(u && u.hpPct), r4(u && u.sp), !!(u && u.alive)]),
     ];
+    // Optional. A result with no temporary layers keeps the same tuple length as before 规程.
+    const tg = p.tempLayerGains && typeof p.tempLayerGains === 'object' ? p.tempLayerGains : null;
+    if (tg && Object.keys(tg).length) row.push(Object.keys(tg).sort().map((k) => [k, r4(tg[k])]));
+    return row;
   });
   const json = JSON.stringify([res.reason ?? null, r4(res.time), res.killed | 0, res.total | 0, players]);
   let h = 2166136261;
@@ -320,7 +324,9 @@ export function compactResult(res) {
     for (const [k, v] of Object.entries(p.layerGains || {}).slice(0, 40)) if (isKey(k) && fnum(v) > 0) layerGains[k] = Math.min(1e4, fnum(v));
     const total = Math.max(0, Math.trunc(fnum(p.total)));
     perPlayer[pid] = {
-      killed: Math.min(total, Math.max(0, Math.trunc(fnum(p.killed)))),
+      // `killed` keeps the sim's reading (every counted knock-out, runtime splits / summons included) and is deliberately
+      // NOT clamped to `total`: the denominator counts only the round's own scheduled enemies
+      killed: Math.max(0, Math.trunc(fnum(p.killed))),
       total,
       leaked: cap(p.leaked, 400).filter((l) => l && isKey(l.enemyKey)).map((l) => {
         const o = { enemyKey: l.enemyKey, mods: compactMods(l.mods), lpr: Math.max(0, Math.min(1000, fnum(l.lpr, 1))), sourcePlayerId: keyOr(l.sourcePlayerId), tag: typeof l.tag === 'string' && l.tag.length <= 16 ? l.tag : null, counted: l.counted !== false };
@@ -345,6 +351,12 @@ export function compactResult(res) {
         taken: Math.max(0, Math.round(fnum(u.taken))), attacks: Math.max(0, Math.trunc(fnum(u.attacks))),
       })),
     };
+    // 规程 temporary layers. Omitted when empty so a default result stays the same shape.
+    const tempLayerGains = {};
+    for (const [k, v] of Object.entries(p.tempLayerGains || {}).slice(0, 40)) {
+      if (isKey(k) && fnum(v) > 0) tempLayerGains[k] = Math.min(1e4, Math.floor(fnum(v)));
+    }
+    if (Object.keys(tempLayerGains).length) perPlayer[pid].tempLayerGains = tempLayerGains;
   }
   const out = {
     reason: ['cleared', 'timeout', 'forced'].includes(r.reason) ? r.reason : 'forced',
@@ -354,7 +366,6 @@ export function compactResult(res) {
     perPlayer,
     errors: Math.max(0, Math.min(1e9, Math.trunc(fnum(r.errors)))),
   };
-  if (out.killed > out.total) out.killed = out.total;
   if (Array.isArray(r.unspawned) && r.unspawned.length) {
     out.unspawned = cap(r.unspawned, 400).filter((u) => u && isKey(u.enemyKey)).map((u) => ({
       enemyKey: u.enemyKey, sourcePlayerId: keyOr(u.sourcePlayerId), tag: typeof u.tag === 'string' && u.tag.length <= 16 ? u.tag : null,

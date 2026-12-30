@@ -389,7 +389,7 @@ export function sortBonds(bonds, getBond = () => null) {
   return [...list].sort((a, b) => (
     (a.off ? 1 : 0) - (b.off ? 1 : 0)
     || (b.active ? 1 : 0) - (a.active ? 1 : 0)
-    || n(b.layers) - n(a.layers)
+    || (n(b.layers) + n(b.tempLayers)) - (n(a.layers) + n(a.tempLayers))
     || n(b.count) - n(a.count)
     || n(b.tier) - n(a.tier)
     || (getBond(b.bondId)?.isCore ? 1 : 0) - (getBond(a.bondId)?.isCore ? 1 : 0)
@@ -471,6 +471,7 @@ export function morphPairings(itemRecs, bondRecs, { off = null, carried = null }
   const groups = new Map();
   recs.forEach((r, order) => {
     if (r.canGiveBond || typeof r.giveBondId !== 'string' || !r.giveBondId) return;
+    if (r.shopExcluded && !carriedIds.has(r.id)) return;
     let g = groups.get(r.giveBondId);
     if (!g) groups.set(r.giveBondId, (g = new Map()));
     const fam = famOf(r);
@@ -539,6 +540,11 @@ export function bondMembers(bond, priv, banned = [], getChess = () => null, getI
   const owned = new Set();
   const inHand = new Set();
   const memberSet = new Set(members);
+  const extraMembers = [];
+  const hasNativeBond = (baseId) => {
+    const bonds = getChess(baseId)?.bonds;
+    return typeof bond?.bondId === 'string' && Array.isArray(bonds) && bonds.includes(bond.bondId);
+  };
   /** base id → { on: on the board?, hand: in the hand?, items: the wearer's item ids } — operators of the player that join this bond through 变形同构体 */
   const granted = new Map();
   const grants = (p) => typeof bond?.bondId === 'string' && grantedBonds(p.items, getItem).includes(bond.bondId);
@@ -547,6 +553,7 @@ export function bondMembers(bond, priv, banned = [], getChess = () => null, getI
     if (p?.kind !== 'chess') continue;
     const base = baseOf(p.id);
     onBoard.add(base); owned.add(base);
+    if (!memberSet.has(base) && hasNativeBond(base)) { memberSet.add(base); extraMembers.push(base); }
     if (!memberSet.has(base) && !granted.has(base) && grants(p)) granted.set(base, { on: true, hand: false, items: itemIds(p) });
   }
   for (const [list, hand] of [[priv?.hand, true], [priv?.temp, false]]) {
@@ -555,13 +562,15 @@ export function bondMembers(bond, priv, banned = [], getChess = () => null, getI
       const base = baseOf(p.id);
       owned.add(base);
       if (hand) inHand.add(base);
+      if (!memberSet.has(base) && hasNativeBond(base)) { memberSet.add(base); extraMembers.push(base); }
       if (memberSet.has(base) || !grants(p)) continue;
       const g = granted.get(base);
       if (!g) granted.set(base, { on: false, hand, items: itemIds(p) });
       else if (hand) g.hand = true;
     }
   }
-  const rows = members.map((id) => {
+  const allMembers = extraMembers.length ? [...members, ...extraMembers] : members;
+  const rows = allMembers.map((id) => {
     const c = getChess(id);
     return { id, tier: c?.tier ?? 0, name: c?.name ?? id, onBoard: onBoard.has(id), owned: owned.has(id), inHand: inHand.has(id), banned: bannedSet.has(id) };
   });
@@ -748,11 +757,19 @@ export function completesMerge(priv, slot, { getChess = () => null, getItem = ()
   if (!isObj(slot) || typeof slot.id !== 'string') return false;
   if (slot.kind === 'item') {
     const rec = getItem(slot.id);
-    if (!rec || rec.isGolden || rec.itemType !== 'EQUIP' || !rec.mergeable) return false;
+    if (!rec || rec.itemType !== 'EQUIP') return false;
+    const holders = [...(Array.isArray(priv?.board) ? priv.board : []), ...(Array.isArray(priv?.hand) ? priv.hand : []), ...(Array.isArray(priv?.temp) ? priv.temp : [])];
+    if (rec.canFuse === true && typeof rec.fuseWith === 'string' && typeof rec.fuseResult === 'string' && getItem(rec.fuseResult)) {
+      for (const p of holders) {
+        if (!isObj(p)) continue;
+        if (p.kind === 'item' && p.id === rec.fuseWith) return true;
+        if (p.kind === 'chess' && (Array.isArray(p.items) ? p.items : []).some((it) => it?.id === rec.fuseWith)) return true;
+      }
+    }
+    if (rec.isGolden || !rec.mergeable) return false;
     const n = Number.isInteger(rec.upgradeNum) ? rec.upgradeNum : itemMergeCount;
     if (!(n > 1 && n < 100) || !getItem(rec.upgradeChessId || rec.goldenId)) return false;
     let have = 0;
-    const holders = [...(Array.isArray(priv?.board) ? priv.board : []), ...(Array.isArray(priv?.hand) ? priv.hand : []), ...(Array.isArray(priv?.temp) ? priv.temp : [])];
     for (const p of holders) {
       if (!isObj(p)) continue;
       if (p.kind === 'item' && p.id === slot.id) have += 1;
@@ -784,12 +801,13 @@ export function offerHeader(offer) {
   const items = slots.some((s) => isObj(s) && s.kind === 'item');
   const label = isObj(offer) && typeof offer.label === 'string' && offer.label ? offer.label : null;
   const queued = isObj(offer) && Number.isInteger(offer.queued) && offer.queued > 0 ? offer.queued : 0;
+  const picksLeft = isObj(offer) && Number.isInteger(offer.picksLeft) && offer.picksLeft > 1 ? offer.picksLeft : 1;
   const tail = { queued, more: queued ? `之后还有 ${queued} 项` : null };
   if (!items && (!isObj(offer) || offer.source === 'merge' || offer.source == null) && !label) {
-    return { title: '晋升奖励', micro: 'PROMOTION', sub: '免费选择 1 名', icon: 'crown', items: false, pill: '晋升奖励待选择', ...tail };
+    return { title: '晋升奖励', micro: 'PROMOTION', sub: `免费选择 ${picksLeft} 名`, icon: 'crown', items: false, pill: '晋升奖励待选择', ...tail };
   }
   const title = label || (items ? '装备补给' : '特殊招募');
-  return { title, micro: 'SPECIAL', sub: items ? '免费选择 1 件' : '免费选择 1 名', icon: 'refresh', items, pill: `${title}待选择`, ...tail };
+  return { title, micro: 'SPECIAL', sub: items ? `免费选择 ${picksLeft} 件` : `免费选择 ${picksLeft} 名`, icon: 'refresh', items, pill: `${title}待选择`, ...tail };
 }
 
 /**

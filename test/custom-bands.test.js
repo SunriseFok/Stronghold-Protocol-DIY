@@ -7,15 +7,16 @@ import { startServer } from '../server/index.js';
 import { createRegistry } from '../server/match/effectsMeta.js';
 import { setGameData } from '../server/sim/content/support/index.js';
 import { allowedBands } from '../public/js/screens/bandDraft.js';
-import { placementContext } from '../public/js/ui/gameLogic.js';
+import { placementContext, bondMembers, memberHeadCount } from '../public/js/ui/gameLogic.js';
+import { popupView } from '../public/js/ui/watchBonds.js';
 import { underframeActions } from '../public/js/ui/facing.js';
-import { bandIconUrl, effectIconUrl } from '../public/js/ui/assetUrls.js';
+import { bandIconUrl, effectIconUrl, chessAvatarUrl } from '../public/js/ui/assetUrls.js';
 import { makeMatch, give, giveItem, legalTileFor } from './match/harness.js';
 
 const QUIET = { warn() {}, error() {}, info() {}, debug() {} };
 const CUSTOM_DATA = loadData(undefined, { log: QUIET, customDir: DEFAULT_CUSTOM_DIR });
 
-function buildCustomMatch({ bandId, mode = 'solo', difficulty = 'FUNNY', seed = 2026 } = {}) {
+function buildCustomMatch({ bandId, mode = 'solo', difficulty = 'NORMAL', seed = 2026 } = {}) {
   setGameData(CUSTOM_DATA);
   const registry = createRegistry({ log: QUIET });
   const h = makeMatch({
@@ -62,6 +63,12 @@ function plainChess(pred = () => true) {
       && (c.garrisonIds || []).every((gid) => CUSTOM_DATA.garrisons[gid]?.eventType === 'IN_BATTLE')
       && pred(c))
     .sort((a, b) => a.chessId.localeCompare(b.chessId));
+}
+
+/** Pick an unbanned bond in `m` that has primary-bond candidates in `m.pool` at `tier <= maxTier`. */
+function unbannedPrimaryBond(m, maxTier = 2) {
+  return Object.keys(CUSTOM_DATA.bonds).find((bid) => Object.values(CUSTOM_DATA.chess)
+    .some((c) => c.visible && !c.isGolden && !c.isDiy && !c.isHidden && c.bonds?.[0] === bid && c.tier <= maxTier && m.pool.has(c.chessId)));
 }
 
 const ownedChess = (ps) => [...ps.board.values(), ...ps.hand, ...ps.temp].filter((p) => p && p.kind === 'chess');
@@ -260,55 +267,54 @@ test('验收 2：拂晓返款与历史实付金额、免费获取、合成张数
   m.dispose();
 });
 
-test('验收 3：永夜永久层数 49→103 发两枚（第一盟约匹配且等阶≤商店等级）、临时层数不发、回落或读档重过不重发、获得时链式叠层、满席/无候选暂存补发且与刷新无关', () => {
+test('验收 3：永夜永久层数 39→83 发两枚（第一盟约匹配且等阶≤商店等级）、临时层数不发、回落或读档重过不重发、获得时链式叠层、满席/无候选暂存补发且与刷新无关', () => {
   const { h, m, ps } = buildCustomMatch({ bandId: 'band_yongye', seed: 303 });
   ps.shop.level = 2;
 
-  // Pick a bond that has primary-bond (bonds[0]) chess at Tier <= 2 AND higher-tier chess (Tier >= 3)
-  const testBond = 'yanShip';
-  const primaryAtLv2 = Object.values(CUSTOM_DATA.chess).filter((c) => c.visible && !c.isGolden && !c.isDiy && !c.isHidden && c.bonds?.[0] === testBond && c.tier <= 2);
-  assert.ok(primaryAtLv2.length > 0, 'yanShip has primary-bond candidates at tier <= 2');
+  // Pick an unbanned bond in this match that has primary-bond (bonds[0]) chess at Tier <= 2
+  const testBond = unbannedPrimaryBond(m, 2);
+  assert.ok(testBond, 'found unbanned bond with primary-bond candidates at tier <= 2');
 
-  // 1) Temporary layers crossing 50 / 100 MUST NOT trigger 永夜
-  ps.layers[testBond] = 49;
-  ps.pendingLayerGains = { [testBond]: 60 }; // bondsView() shows 109 temporary layers, permanent is still 49
+  // 1) Temporary layers crossing 40 / 80 MUST NOT trigger 永夜
+  ps.layers[testBond] = 39;
+  ps.pendingLayerGains = { [testBond]: 50 }; // bondsView() shows 89 temporary layers, permanent is still 39
   ps.recompute();
-  assert.equal(ps.bondsView()[testBond].layers, 109);
+  assert.equal(ps.bondsView()[testBond].layers, 89);
   m.dispatch(ps, 'onPrepStart', { round: m.round });
-  assert.equal(ownedChess(ps).length, 0, 'temporary layers crossing 50/100 granted 0 pieces');
+  assert.equal(ownedChess(ps).length, 0, 'temporary layers crossing 40/80 granted 0 pieces');
   ps.pendingLayerGains = null;
 
-  // 2) Permanent layers jumping 49 -> 103 crosses 50 and 100 -> grants 2 pieces, each with bonds[0] === testBond and tier <= shop.level (2)
-  // (Note: a granted yanShip piece's own 获得时 garrison may add a few more layers on top of 103, e.g. 103 -> 107!)
-  ps.addLayers(testBond, 54); // 49 -> 103 (+ any 获得时 bonus < 150)
-  assert.ok(ps.layers[testBond] >= 103 && ps.layers[testBond] < 150, `permanent layers reached ${ps.layers[testBond]}`);
+  // 2) Permanent layers jumping 39 -> 83 crosses 40 and 80 -> grants 2 pieces, each with bonds[0] === testBond and tier <= shop.level (2)
+  // (Note: a granted yanShip piece's own 获得时 garrison may add a few more layers on top of 83, e.g. 83 -> 87!)
+  ps.addLayers(testBond, 44); // 39 -> 83 (+ any 获得时 bonus < 120)
+  assert.ok(ps.layers[testBond] >= 83 && ps.layers[testBond] < 120, `permanent layers reached ${ps.layers[testBond]}`);
   const granted2 = ownedChess(ps);
-  assert.equal(granted2.length, 2, '49 -> 103 granted 2 pieces');
+  assert.equal(granted2.length, 2, '39 -> 83 granted 2 pieces');
   for (const p of granted2) {
     const rec = m.gd.chess(p.id);
     assert.equal(rec.bonds[0], testBond, `${p.id}: first bond is ${testBond}`);
     assert.ok(rec.tier <= ps.shop.level, `${p.id}: tier ${rec.tier} <= shop level ${ps.shop.level}`);
   }
 
-  // 3) Regression (103+ -> 40 -> 55 -> 105) MUST NOT re-grant 50 or 100
-  ps.layers[testBond] = 40;
+  // 3) Regression (83+ -> 30 -> 45 -> 85) MUST NOT re-grant 40 or 80
+  ps.layers[testBond] = 30;
   ps.recompute();
-  ps.addLayers(testBond, 15); // 40 -> 55
-  ps.addLayers(testBond, 50); // 55 -> 105
-  assert.equal(ownedChess(ps).length, 2, 're-crossing 50 and 100 after layer drop did not duplicate rewards');
+  ps.addLayers(testBond, 15); // 30 -> 45
+  ps.addLayers(testBond, 40); // 45 -> 85
+  assert.equal(ownedChess(ps).length, 2, 're-crossing 40 and 80 after layer drop did not duplicate rewards');
 
-  // 4) Save/Reload (state snapshot restore at 105 layers) MUST NOT re-grant 50 or 100, while reaching 150 grants 1 more
+  // 4) Save/Reload (state snapshot restore at 85 layers on the same match seed/bans) MUST NOT re-grant 40 or 80, while reaching 120 grants 1 more
   const savedState = JSON.parse(JSON.stringify({ layers: ps.layers, counters: ps.counters }));
-  const reloaded = buildCustomMatch({ bandId: 'band_yongye', seed: 304 });
+  const reloaded = buildCustomMatch({ bandId: 'band_yongye', seed: 303 });
   reloaded.ps.shop.level = 2;
   reloaded.ps.layers = savedState.layers;
   reloaded.ps.counters = savedState.counters;
   reloaded.ps.recompute();
   reloaded.m.dispatch(reloaded.ps, 'onRoundStart', { round: 1 });
-  reloaded.m.dispatch(reloaded.ps, 'onLayers', { bondId: testBond, from: 105, to: 105, reason: 'reload' });
-  assert.equal(ownedChess(reloaded.ps).length, 0, 'reloading at 105 layers did not re-grant already triggered 50/100 milestones');
-  reloaded.ps.addLayers(testBond, 150 - reloaded.ps.layers[testBond]); // -> 150 (new milestone!)
-  assert.equal(ownedChess(reloaded.ps).length, 1, 'reaching 150 after reload granted 1 piece');
+  reloaded.m.dispatch(reloaded.ps, 'onLayers', { bondId: testBond, from: 85, to: 85, reason: 'reload' });
+  assert.equal(ownedChess(reloaded.ps).length, 0, 'reloading at 85 layers did not re-grant already triggered 40/80 milestones');
+  reloaded.ps.addLayers(testBond, 120 - reloaded.ps.layers[testBond]); // -> 120 (new milestone!)
+  assert.equal(ownedChess(reloaded.ps).length, 1, 'reaching 120 after reload granted 1 piece');
   reloaded.m.dispose();
 
   // 5) Independent per-bond counting & Chain trigger: a granted piece's 获得时 (onGain) adding permanent layers across next milestone continues granting
@@ -317,51 +323,80 @@ test('验收 3：永夜永久层数 49→103 发两枚（第一盟约匹配且�
     onGain(ctx, ev) {
       if (!chainHookFired && ev?.kind === 'chess' && ev.source === 'band') {
         chainHookFired = true;
-        // Granted reward piece triggers +50 layers on indomShip (crossing 50 -> 100!)
-        ctx.addLayers('indomShip', 50);
+        // Granted reward piece triggers +40 layers on indomShip (crossing 40 -> 80!)
+        ctx.addLayers('indomShip', 40);
       }
     },
   });
   const beforeChainUids = new Set(ownedChess(ps).map((p) => p.uid));
-  ps.addLayers('indomShip', 50); // reaches 50 -> grants 1st indomShip piece -> onGain adds +50 (reaches 100) -> chain-grants 2nd indomShip piece!
+  ps.addLayers('indomShip', 40); // reaches 40 -> grants 1st indomShip piece -> onGain adds +40 (reaches 80) -> chain-grants 2nd indomShip piece!
   m.dispatcher.registry.unregister('global:test_yongye_chain');
   assert.equal(chainHookFired, true);
   const indomRewards = ownedChess(ps).filter((p) => !beforeChainUids.has(p.uid));
-  assert.equal(indomRewards.length, 2, 'registered 50 before grantChess and chain-granted 100 milestone cleanly');
+  assert.equal(indomRewards.length, 2, 'registered 40 before grantChess and chain-granted 80 milestone cleanly');
   for (const p of indomRewards) assert.equal(m.gd.chess(p.id).bonds[0], 'indomShip');
 
-  // 6) No legal candidate (tier > shop.level) -> retains pending reward; shop refresh does NOT trigger; shop levelUp delivers!
-  const highBond = Object.keys(CUSTOM_DATA.bonds).find((bid) => {
-    const prim = Object.values(CUSTOM_DATA.chess).filter((c) => c.visible && !c.isGolden && !c.isDiy && !c.isHidden && !m.bannedChess.includes(c.chessId) && c.bonds?.[0] === bid);
-    return prim.length > 0 && prim.every((c) => c.tier >= 2);
-  });
-  if (highBond) {
-    const minNeededTier = Math.min(...Object.values(CUSTOM_DATA.chess)
-      .filter((c) => c.visible && !c.isGolden && !c.isDiy && !c.isHidden && !m.bannedChess.includes(c.chessId) && c.bonds?.[0] === highBond)
-      .map((c) => c.tier));
-    ps.shop.level = 1;
-    const beforeHighUids = new Set(ownedChess(ps).map((p) => p.uid));
-    ps.addLayers(highBond, 50); // 0 -> 50 at shop level 1 (no primary-bond candidate <= tier 1!)
-    assert.equal(ownedChess(ps).length, beforeHighUids.size, 'no candidate <= shop level 1 -> reward stashed');
-    assert.equal(ps.counters[`band:yongye:owed:${highBond}`], 1, '1 pending reward retained');
+  // 6) Priority First-Bond -> Fallback Same-Bond -> Stash only when NO member with that bond <= shop.level is available!
+  // Case 6A: Exhaust all primary-bond (bonds[0] === 'preciShip') candidates at tier <= 3, leaving secondary-bond 'preciShip'
+  // candidates (e.g. 奈何 bonds: ['preciShip','visiShip'] or 梅/克洛丝/卡达 etc. whose 2nd bond is preciShip) in the pool.
+  {
+    const fbMatch = buildCustomMatch({ bandId: 'band_yongye', seed: 306 });
+    fbMatch.ps.shop.level = 3;
+    const bondId = 'visiShip'; // 远见 is always a 2nd/3rd bond on official Tier<=3 ops (and 2nd bond on 奈何)!
+    const primaryVisi = Object.values(CUSTOM_DATA.chess)
+      .filter((c) => c.visible && !c.isGolden && !c.isDiy && !c.isHidden && !fbMatch.m.bannedChess.includes(c.chessId) && c.bonds?.[0] === bondId && c.tier <= 3);
+    const anyVisi = Object.values(CUSTOM_DATA.chess)
+      .filter((c) => c.visible && !c.isGolden && !c.isDiy && !c.isHidden && !fbMatch.m.bannedChess.includes(c.chessId) && c.bonds?.includes(bondId) && c.tier <= 3);
+    // Drain any primary-bond visiShip copies at tier <= 3 if any exist
+    for (const c of primaryVisi) {
+      const left = fbMatch.m.pool.left(c.chessId);
+      if (left > 0) fbMatch.m.pool.take(c.chessId, left);
+    }
+    assert.ok(anyVisi.some((c) => fbMatch.m.pool.left(c.chessId) > 0), 'secondary-bond visiShip candidates exist at tier <= 3');
+
+    fbMatch.ps.addLayers(bondId, 40); // 0 -> 40: no primary-bond visiShip at tier<=3, MUST fallback to any chess possessing visiShip!
+    const gotFb = ownedChess(fbMatch.ps);
+    assert.equal(gotFb.length, 1, 'fell back to granting a chess possessing the bond when no primary-bond candidate exists');
+    const gotRec = fbMatch.m.gd.chess(gotFb[0].id);
+    assert.ok(gotRec.bonds.includes(bondId), `${gotFb[0].id} possesses ${bondId}`);
+    assert.ok(gotRec.tier <= fbMatch.ps.shop.level);
+    assert.equal(fbMatch.ps.counters[`band:yongye:owed:${bondId}`] || 0, 0);
+    fbMatch.m.dispose();
+  }
+
+  // Case 6B: When NO candidate possessing the bond (neither primary nor secondary/tertiary) exists at tier <= shop.level
+  // (e.g. draining all tier-1 copies of an unbanned bond at shop.level = 1), retain pending reward; shop refresh does NOT trigger; levelUp delivers!
+  {
+    const stashMatch = buildCustomMatch({ bandId: 'band_yongye', seed: 307 });
+    const stashBond = unbannedPrimaryBond(stashMatch.m, 2);
+    assert.ok(stashBond);
+    stashMatch.ps.shop.level = 1;
+    // Drain all tier-1 copies of stashBond (both primary and secondary) so 0 candidates <= shop.level 1 remain, while tier-2 primary remains!
+    const t1 = Object.values(CUSTOM_DATA.chess)
+      .filter((c) => c.visible && !c.isGolden && !c.isDiy && !c.isHidden && c.bonds?.includes(stashBond) && c.tier <= 1);
+    for (const c of t1) {
+      const left = stashMatch.m.pool.left(c.chessId);
+      if (left > 0) stashMatch.m.pool.take(c.chessId, left);
+    }
+    stashMatch.ps.addLayers(stashBond, 40);
+    assert.equal(ownedChess(stashMatch.ps).length, 0, 'no candidate with bond at tier <= 1 -> reward stashed');
+    assert.equal(stashMatch.ps.counters[`band:yongye:owed:${stashBond}`], 1, '1 pending reward retained');
 
     // Shop refresh MUST NOT trigger or alter pending reward
-    ps.funds = 50;
-    assert.deepEqual(m.handle('p_0', { t: 'g.refresh' }), { ok: true });
-    assert.equal(ownedChess(ps).length, beforeHighUids.size, 'shop refresh does not trigger 永夜');
-    assert.equal(ps.counters[`band:yongye:owed:${highBond}`], 1);
+    stashMatch.ps.funds = 50;
+    assert.deepEqual(stashMatch.m.handle('p_0', { t: 'g.refresh' }), { ok: true });
+    assert.equal(ownedChess(stashMatch.ps).length, 0, 'shop refresh does not trigger 永夜');
+    assert.equal(stashMatch.ps.counters[`band:yongye:owed:${stashBond}`], 1);
 
-    // Leveling up shop to minNeededTier unlocks candidates and immediately delivers the stashed reward
-    while (ps.shop.level < minNeededTier) {
-      ps.funds = 50;
-      assert.deepEqual(m.handle('p_0', { t: 'g.levelUp' }), { ok: true });
-    }
-    assert.equal(ps.counters[`band:yongye:owed:${highBond}`], 0, 'stashed reward delivered on levelUp');
-    const deliveredList = ownedChess(ps).filter((p) => !beforeHighUids.has(p.uid));
-    assert.equal(deliveredList.length, 1);
-    const delivered = deliveredList[0];
-    assert.equal(m.gd.chess(delivered.id).bonds[0], highBond);
-    assert.ok(m.gd.chess(delivered.id).tier <= ps.shop.level);
+    // Leveling up shop to 2 unlocks tier-2 primary yanShip candidates and immediately delivers the stashed reward
+    stashMatch.ps.funds = 50;
+    assert.deepEqual(stashMatch.m.handle('p_0', { t: 'g.levelUp' }), { ok: true });
+    assert.equal(stashMatch.ps.counters[`band:yongye:owed:${stashBond}`], 0, 'stashed reward delivered on levelUp');
+    const delivered = ownedChess(stashMatch.ps);
+    assert.equal(delivered.length, 1);
+    assert.equal(stashMatch.m.gd.chess(delivered[0].id).bonds[0], stashBond, 'prioritized primary-bond candidate once unlocked');
+    assert.ok(stashMatch.m.gd.chess(delivered[0].id).tier <= stashMatch.ps.shop.level);
+    stashMatch.m.dispose();
   }
 
   // 7) Bench (hand + temp) full -> retains pending reward; shop refresh does NOT trigger; freeing a slot immediately delivers!
@@ -379,7 +414,7 @@ test('验收 3：永夜永久层数 49→103 发两枚（第一盟约匹配且�
   assert.ok(ps.hand.every(Boolean) && ps.temp.every(Boolean), 'hand and temp completely full');
 
   ps.shop.level = 6;
-  ps.addLayers(testBond, 100); // 105 -> 205 (crosses 150 and 200 -> 2 owed rewards!)
+  ps.addLayers(testBond, 80); // 85 -> 165 (crosses 120 and 160 -> 2 owed rewards!)
   assert.equal(ps.counters[`band:yongye:owed:${testBond}`], 2, 'bench full retained 2 owed rewards');
   ps.funds = 20;
   assert.deepEqual(m.handle('p_0', { t: 'g.refresh' }), { ok: true });
@@ -399,12 +434,12 @@ test('验收 3：永夜永久层数 49→103 发两枚（第一盟约匹配且�
 test('验收 4：分别选择「拂晓」与「永夜」开局，只有选中的分队效果生效（互斥验证）', () => {
   const tier3 = plainChess((c) => c.tier === 3 && c.price === 3 && c.sellPrice === 1)[0];
 
-  // Match A: Pick 拂晓 -> sell bonus active, 永夜 50-layer grant does NOT activate
+  // Match A: Pick 拂晓 -> sell bonus active, 永夜 40-layer grant does NOT activate
   {
     const { m, ps } = buildCustomMatch({ bandId: 'band_fuxiao', seed: 401 });
     ps.shop.level = 6;
-    ps.addLayers('yanShip', 100);
-    assert.equal(ownedChess(ps).length, 0, '拂晓开局：叠满 100 层盟约不会触发永夜发棋');
+    ps.addLayers('yanShip', 80);
+    assert.equal(ownedChess(ps).length, 0, '拂晓开局：叠满 80 层盟约不会触发永夜发棋');
 
     const p = give(m, ps, tier3.goldenId, 'hand');
     ps.funds = 0;
@@ -413,9 +448,10 @@ test('验收 4：分别选择「拂晓」与「永夜」开局，只有选中的
     m.dispose();
   }
 
-  // Match B: Pick 永夜 -> 50-layer grant active, 拂晓 sell bonus does NOT activate
+  // Match B: Pick 永夜 -> 40-layer grant active, 拂晓 sell bonus does NOT activate
   {
     const { m, ps } = buildCustomMatch({ bandId: 'band_yongye', seed: 402 });
+    const activeBond = unbannedPrimaryBond(m, 6);
     ps.shop.level = 6;
     assert.equal(ps.privateView().sellBonus, undefined, '永夜开局：无拂晓出售次数预览');
 
@@ -424,10 +460,86 @@ test('验收 4：分别选择「拂晓」与「永夜」开局，只有选中的
     assert.deepEqual(m.handle('p_0', { t: 'g.sell', uid: p.uid }), { ok: true });
     assert.equal(ps.funds, 1, '永夜开局：出售按常规售价 1 结算，不触发拂晓');
 
-    ps.addLayers('yanShip', 50);
+    ps.addLayers(activeBond, 40);
     const got = ownedChess(ps);
-    assert.equal(got.length, 1, '永夜开局：永久层数达 50 层正常发 1 枚棋子');
-    assert.equal(m.gd.chess(got[0].id).bonds[0], 'yanShip');
+    assert.equal(got.length, 1, '永夜开局：永久层数达 40 层正常发 1 枚棋子');
+    assert.equal(m.gd.chess(got[0].id).bonds[0], activeBond);
     m.dispose();
   }
+});
+
+test('自定义干员「奈何」与「温氏」在 /data/bonds.json 及战斗中盟约弹窗（自身与观战视角）正常显示成员与头像', async () => {
+  if (!CUSTOM_DATA.chess.chess_naihe_a || !CUSTOM_DATA.chess.chess_wenshi_a) return;
+
+  // 1) In-memory merged dataMap.bonds includes 奈何 (preciShip, visiShip) and 温氏 (arcaneShip, preciShip)
+  assert.ok(CUSTOM_DATA.bonds.preciShip.visibleMembers.includes('chess_naihe_a'));
+  assert.ok(CUSTOM_DATA.bonds.preciShip.visibleMembers.includes('chess_wenshi_a'));
+  assert.ok(CUSTOM_DATA.bonds.visiShip.visibleMembers.includes('chess_naihe_a'));
+  assert.ok(CUSTOM_DATA.bonds.arcaneShip.visibleMembers.includes('chess_wenshi_a'));
+
+  // Avatar manifest lookup resolves for both normal and elite
+  assert.ok(chessAvatarUrl(CUSTOM_DATA.assets, CUSTOM_DATA.chess.chess_naihe_a)?.startsWith('/custom-assets/char_naihe/'));
+  assert.ok(chessAvatarUrl(CUSTOM_DATA.assets, CUSTOM_DATA.chess.chess_wenshi_a)?.startsWith('/custom-assets/char_wenshi/'));
+
+  // 2) HTTP /data/bonds.json serves merged bond members to the browser
+  const srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true, customDir: DEFAULT_CUSTOM_DIR });
+  try {
+    const res = await fetch(`http://127.0.0.1:${srv.port}/data/bonds.json`);
+    assert.equal(res.status, 200);
+    const servedBonds = await res.json();
+    assert.ok(servedBonds.preciShip.visibleMembers.includes('chess_naihe_a'));
+    assert.ok(servedBonds.preciShip.visibleMembers.includes('chess_wenshi_a'));
+    assert.ok(servedBonds.visiShip.visibleMembers.includes('chess_naihe_a'));
+    assert.ok(servedBonds.arcaneShip.visibleMembers.includes('chess_wenshi_a'));
+  } finally {
+    await srv.close();
+  }
+
+  // 3) Combat BondPopup simulation (self view + teammate watched battleRunner.ownerOps view)
+  const { m, ps } = buildCustomMatch({ bandId: 'band_fuxiao', seed: 501 });
+  give(m, ps, 'chess_naihe_a', 'board', legalTileFor(m, ps, 'chess_naihe_a'));
+  give(m, ps, 'chess_wenshi_b', 'board', legalTileFor(m, ps, 'chess_wenshi_b'));
+  ps.recompute();
+
+  const pub = m.publicView();
+  const priv = ps.privateView();
+  const getChess = (id) => CUSTOM_DATA.chess[id] || null;
+  const getItem = (id) => CUSTOM_DATA.items[id] || null;
+
+  // Self combat popup for 精准 (preciShip): both 奈何 and 温氏(精锐) are active onBoard members -> count = 2, memberHeadCount = 2
+  const selfPop = popupView({
+    open: { id: 'preciShip', ownerId: 'p_0' },
+    pub,
+    priv,
+    myId: 'p_0',
+    live: { p_0: { preciShip: 12 } },
+  });
+  assert.equal(selfPop.entry.count, 2);
+  assert.equal(selfPop.entry.active, true);
+  assert.equal(selfPop.entry.layers, 12);
+  const selfRows = bondMembers(CUSTOM_DATA.bonds.preciShip, selfPop.priv, pub.bannedChess, getChess, getItem);
+  assert.equal(memberHeadCount(selfRows, false), 2);
+  const naiheRow = selfRows.find((r) => r.id === 'chess_naihe_a');
+  const wenshiRow = selfRows.find((r) => r.id === 'chess_wenshi_a');
+  assert.ok(naiheRow?.onBoard && naiheRow?.owned, '奈何在自身战斗盟约页显示为在场');
+  assert.ok(wenshiRow?.onBoard && wenshiRow?.owned, '温氏(精锐)在自身战斗盟约页归一显示为在场');
+
+  // Watched teammate combat popup (via battleRunner.ownerOps)
+  const watchedPop = popupView({
+    open: { id: 'preciShip', ownerId: 'p_0' },
+    pub,
+    priv: null,
+    myId: 'p_observer',
+    units: [
+      { kind: 'op', ownerId: 'p_0', defId: 'chess_naihe_a' },
+      { kind: 'op', ownerId: 'p_0', defId: 'chess_wenshi_b' },
+    ],
+    live: { p_0: { preciShip: 12 } },
+  });
+  const watchedRows = bondMembers(CUSTOM_DATA.bonds.preciShip, watchedPop.priv, pub.bannedChess, getChess, getItem);
+  assert.equal(memberHeadCount(watchedRows, false), 2);
+  assert.ok(watchedRows.find((r) => r.id === 'chess_naihe_a')?.onBoard);
+  assert.ok(watchedRows.find((r) => r.id === 'chess_wenshi_a')?.onBoard);
+
+  m.dispose();
 });

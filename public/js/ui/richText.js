@@ -180,3 +180,24 @@ export function formatBondEffect(bond, layers = 0) {
   }
   return fillPlaceholders(src, values, formats);
 }
+
+const SHOW_TAG_RE = /\{showtag_value_(\d+)\}/g;
+
+/**
+ * Resolve `{showtag_value_N}` placeholders in an item description (e.g. 定期存折 `{showtag_value_1}`).
+ * Uses live `piece?.showTag` from the server when inspecting an owned piece, else falls back to the record's starting value.
+ */
+export function formatItemDesc(item, piece = null) {
+  const raw = item?.descRaw || item?.desc || '';
+  if (!raw || !raw.includes('{showtag_value_')) return raw;
+  const fallback = Array.isArray(item?.buffs) && item.buffs.some((b) => b && b.key === 'equip_destory_gain_coin')
+    ? [Number.isFinite(Number(item?.params?.value)) ? Math.trunc(Number(item.params.value)) : 0]
+    : null;
+  return String(raw).replace(SHOW_TAG_RE, (_, n) => {
+    const i = Number(n) - 1;
+    const live = Array.isArray(piece?.showTag) && Number.isFinite(Number(piece.showTag[i])) ? Math.trunc(Number(piece.showTag[i])) : null;
+    if (live != null) return String(live);
+    const start = Array.isArray(fallback) && Number.isFinite(Number(fallback[i])) ? Math.trunc(Number(fallback[i])) : null;
+    return String(start ?? 0);
+  });
+}

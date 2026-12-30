@@ -91,13 +91,13 @@ export class SharedPool {
   }
 
   /** Remaining copies of eligible chess (tier ≤ maxTier, or exactly `tier`). */
-  _eligible({ maxTier = 6, tier = null, filter = null } = {}) {
+  _eligible({ maxTier = 6, tier = null, filter = null, ignoreCounts = false } = {}) {
     const out = [];
     for (const [id, e] of this.entries) {
-      if (e.left <= 0) continue;
+      if (!ignoreCounts && e.left <= 0) continue;
       if (tier != null ? e.tier !== tier : e.tier > maxTier) continue;
       if (filter && !filter(id, e)) continue;
-      out.push([id, e.left]);
+      out.push([id, ignoreCounts ? 1 : e.left]);
     }
     return out;
   }

@@ -1,0 +1,505 @@
+{
+  "id": "char_weishi",
+  "enabled": true,
+  "garrisons": {
+    "garrison_weishi_a": {
+      "garrisonId": "garrison_weishi_a",
+      "level": 1,
+      "charLevel": 1,
+      "desc": "【丈量终刻】<战斗中>当前已激活的最高层数核心盟约与【迅捷】的层数之和，每有10层使自身攻击力+5%、攻击速度+2",
+      "descRaw": "【丈量终刻】<@ba.kw><战斗中></>当前已激活的最高层数核心盟约与<@ba.kw>【迅捷】</>的层数之和，每有<@ba.kw>10</>层使自身攻击力<@ba.vup>+5%</>、攻击速度<@ba.vup>+2</>",
+      "eventType": "IN_BATTLE",
+      "eventTypeDesc": "战斗中",
+      "effectType": "ADD_BUFF_BY_BOND",
+      "effectKey": "act_custom_gar_eff_topcore_plus_bond",
+      "triggerTime": -1,
+      "bb": {
+        "divide_num": 10,
+        "atk": 0.05,
+        "attack_speed": 2
+      },
+      "bbStr": {
+        "key": "act_custom_gar_eff_topcore_plus_bond",
+        "bond_id": "swiftShip"
+      }
+    },
+    "garrison_weishi_b": {
+      "garrisonId": "garrison_weishi_b",
+      "level": 2,
+      "charLevel": 2,
+      "desc": "【丈量终刻】<战斗中>当前已激活的最高层数核心盟约与【迅捷】的层数之和，每有10层使自身攻击力+10%、攻击速度+4",
+      "descRaw": "【丈量终刻】<@ba.kw><战斗中></>当前已激活的最高层数核心盟约与<@ba.kw>【迅捷】</>的层数之和，每有<@ba.kw>10</>层使自身攻击力<@ba.vup>+10%</>、攻击速度<@ba.vup>+4</>",
+      "eventType": "IN_BATTLE",
+      "eventTypeDesc": "战斗中",
+      "effectType": "ADD_BUFF_BY_BOND",
+      "effectKey": "act_custom_gar_eff_topcore_plus_bond",
+      "triggerTime": -1,
+      "bb": {
+        "divide_num": 10,
+        "atk": 0.1,
+        "attack_speed": 4
+      },
+      "bbStr": {
+        "key": "act_custom_gar_eff_topcore_plus_bond",
+        "bond_id": "swiftShip"
+      }
+    }
+  },
+  "chess": {
+    "chess_weishi_a": {
+      "chessId": "chess_weishi_a",
+      "baseId": "chess_weishi_a",
+      "goldenId": "chess_weishi_b",
+      "isGolden": false,
+      "tier": 6,
+      "visible": true,
+      "isHidden": false,
+      "isDiy": false,
+      "charId": "char_weishi",
+      "name": "惟时",
+      "appellation": "Weishi",
+      "profession": "WARRIOR",
+      "subProfessionId": "reaper",
+      "subProfessionName": "收割者",
+      "position": "MELEE",
+      "rarity": 6,
+      "phase": 2,
+      "charLevel": 90,
+      "bonds": [
+        "swiftShip",
+        "visiShip"
+      ],
+      "garrisonIds": [
+        "garrison_weishi_a"
+      ],
+      "price": 4,
+      "sellPrice": 1,
+      "upgradeNum": 3,
+      "stats": {
+        "maxHp": 2600,
+        "atk": 650,
+        "def": 420,
+        "res": 0,
+        "cost": 22,
+        "blockCnt": 2,
+        "bat": 1.3,
+        "aspd": 100,
+        "respawnTime": 70,
+        "spRecovery": 1,
+        "moveSpeed": 1,
+        "tauntLevel": 0,
+        "massLevel": 0
+      },
+      "rangeId": "1-3",
+      "rangeGrid": [
+        [1, 1],
+        [0, 0],
+        [0, 1],
+        [-1, 1]
+      ],
+      "dmgType": "phys",
+      "attackKind": "melee",
+      "projectile": "none",
+      "canHitFly": false,
+      "trait": {
+        "desc": "无法被友方角色治疗，攻击造成群体伤害，每攻击到一个敌人回复自身50生命，最大生效数等于阻挡数",
+        "descRaw": "无法被友方角色治疗，攻击造成<@ba.kw>群体伤害</>，每攻击到一个敌人回复自身<@ba.kw>50</>生命，最大生效数等于阻挡数",
+        "bb": {
+          "value": 50
+        },
+        "bbStr": {},
+        "rangeGrid": null
+      },
+      "skill": {
+        "skillId": "skchr_weishi_3",
+        "iconId": "skchr_weishi_3",
+        "name": "终刻",
+        "level": 10,
+        "desc": "下次攻击变为一次重斩，对攻击范围内所有敌人造成相当于攻击力600%的物理伤害；若此次攻击击倒了至少一名敌人，攻击结束后立即恢复6点技力",
+        "descRaw": "下次攻击变为一次重斩，对攻击范围内所有敌人造成相当于攻击力<@ba.vup>600%</>的物理伤害；若此次攻击击倒了至少一名敌人，攻击结束后立即恢复<@ba.vup>6</>点技力",
+        "skillType": "AUTO",
+        "durationType": "NONE",
+        "duration": 0,
+        "spType": "INCREASE_WHEN_ATTACK",
+        "spCost": 6,
+        "initSp": 0,
+        "maxChargeTime": 1,
+        "increment": 1,
+        "bb": {
+          "atk_scale": 6.0,
+          "kill_sp": 6
+        },
+        "bbStr": {},
+        "rangeId": null,
+        "rangeGrid": null,
+        "prefabId": "skchr_weishi_3",
+        "trigger": {
+          "rule": "DEFAULT",
+          "rawRule": "DEFAULT",
+          "customRangeGrid": null
+        },
+        "index": 2,
+        "overrideTokenKey": null,
+        "isDefault": true
+      },
+      "skills": [
+        {
+          "skillId": "skcom_atk_up[3]",
+          "iconId": "skcom_atk_up[3]",
+          "name": "攻击力强化·γ型",
+          "level": 10,
+          "desc": "攻击力+100%",
+          "descRaw": "攻击力<@ba.vup>+100%</>",
+          "skillType": "MANUAL",
+          "durationType": "NONE",
+          "duration": 30,
+          "spType": "INCREASE_WITH_TIME",
+          "spCost": 30,
+          "initSp": 15,
+          "maxChargeTime": 1,
+          "increment": 1,
+          "bb": {
+            "atk": 1.0
+          },
+          "bbStr": {},
+          "rangeId": null,
+          "rangeGrid": null,
+          "prefabId": "skcom_atk_up",
+          "trigger": {
+            "rule": "DEFAULT",
+            "rawRule": "DEFAULT",
+            "customRangeGrid": null
+          },
+          "index": 0,
+          "overrideTokenKey": null,
+          "isDefault": false
+        },
+        {
+          "skillId": "skcom_quickattack[3]",
+          "iconId": "skcom_quickattack[3]",
+          "name": "迅捷打击·γ型",
+          "level": 10,
+          "desc": "攻击力+45%，攻击速度+45",
+          "descRaw": "攻击力<@ba.vup>+45%</>，攻击速度<@ba.vup>+45</>",
+          "skillType": "MANUAL",
+          "durationType": "NONE",
+          "duration": 35,
+          "spType": "INCREASE_WITH_TIME",
+          "spCost": 35,
+          "initSp": 15,
+          "maxChargeTime": 1,
+          "increment": 1,
+          "bb": {
+            "atk": 0.45,
+            "attack_speed": 45
+          },
+          "bbStr": {},
+          "rangeId": null,
+          "rangeGrid": null,
+          "prefabId": "skcom_quickattack",
+          "trigger": {
+            "rule": "DEFAULT",
+            "rawRule": "DEFAULT",
+            "customRangeGrid": null
+          },
+          "index": 1,
+          "overrideTokenKey": null,
+          "isDefault": false
+        },
+        {
+          "skillId": "skchr_weishi_3",
+          "iconId": "skchr_weishi_3",
+          "name": "终刻",
+          "level": 10,
+          "desc": "下次攻击变为一次重斩，对攻击范围内所有敌人造成相当于攻击力600%的物理伤害；若此次攻击击倒了至少一名敌人，攻击结束后立即恢复6点技力",
+          "descRaw": "下次攻击变为一次重斩，对攻击范围内所有敌人造成相当于攻击力<@ba.vup>600%</>的物理伤害；若此次攻击击倒了至少一名敌人，攻击结束后立即恢复<@ba.vup>6</>点技力",
+          "skillType": "AUTO",
+          "durationType": "NONE",
+          "duration": 0,
+          "spType": "INCREASE_WHEN_ATTACK",
+          "spCost": 6,
+          "initSp": 0,
+          "maxChargeTime": 1,
+          "increment": 1,
+          "bb": {
+            "atk_scale": 6.0,
+            "kill_sp": 6
+          },
+          "bbStr": {},
+          "rangeId": null,
+          "rangeGrid": null,
+          "prefabId": "skchr_weishi_3",
+          "trigger": {
+            "rule": "DEFAULT",
+            "rawRule": "DEFAULT",
+            "customRangeGrid": null
+          },
+          "index": 2,
+          "overrideTokenKey": null,
+          "isDefault": true
+        }
+      ],
+      "talents": [
+        {
+          "name": "白孔雀的来仪",
+          "desc": "每秒回复相当于自身生命上限2%的屏障，自身回复的屏障上限为自身生命上限的25%（不覆盖高于该上限的外部屏障）",
+          "descRaw": "每秒回复相当于自身生命上限<@ba.vup>2%</>的<@ba.kw>屏障</>，自身回复的屏障上限为自身生命上限的<@ba.vup>25%</>（不覆盖高于该上限的外部屏障）",
+          "bb": {
+            "shield_per_sec": 0.02,
+            "shield_cap": 0.25
+          },
+          "rangeGrid": null
+        },
+        {
+          "name": "因死就我",
+          "desc": "生命值首次降至0时保留在场并进入「共商我的死亡」：攻击范围向前扩大一格，攻击力+60%，攻击速度+30，普攻变为二连击，造成的所有伤害提升至160%，防御力与法术抗性归零且无法回血/停止收割者特性回血；二阶段从0积伤起算，累计受到相当于自身生命上限220%的实际伤害时被击倒",
+          "descRaw": "生命值首次降至0时保留在场并进入<@ba.kw>「共商我的死亡」</>：攻击范围向前扩大一格，攻击力<@ba.vup>+60%</>，攻击速度<@ba.vup>+30</>，普攻变为二连击，造成的所有伤害提升至<@ba.vup>160%</>，防御力与法术抗性归零且无法回血/停止收割者特性回血；二阶段从0积伤起算，累计受到相当于自身生命上限<@ba.vdown>220%</>的实际伤害时被击倒",
+          "bb": {
+            "range_extend": 1,
+            "atk": 0.6,
+            "attack_speed": 30,
+            "dmg_mul": 1.6,
+            "damage_cap_ratio": 2.2
+          },
+          "rangeGrid": null
+        }
+      ],
+      "tokens": []
+    },
+    "chess_weishi_b": {
+      "chessId": "chess_weishi_b",
+      "baseId": "chess_weishi_a",
+      "goldenId": "chess_weishi_b",
+      "isGolden": true,
+      "tier": 6,
+      "visible": true,
+      "isHidden": false,
+      "isDiy": false,
+      "charId": "char_weishi",
+      "name": "惟时",
+      "appellation": "Weishi",
+      "profession": "WARRIOR",
+      "subProfessionId": "reaper",
+      "subProfessionName": "收割者",
+      "position": "MELEE",
+      "rarity": 6,
+      "phase": 2,
+      "charLevel": 90,
+      "bonds": [
+        "swiftShip",
+        "visiShip"
+      ],
+      "garrisonIds": [
+        "garrison_weishi_b"
+      ],
+      "price": 4,
+      "sellPrice": 1,
+      "upgradeNum": 0,
+      "stats": {
+        "maxHp": 3380,
+        "atk": 813,
+        "def": 504,
+        "res": 0,
+        "cost": 22,
+        "blockCnt": 2,
+        "bat": 1.3,
+        "aspd": 100,
+        "respawnTime": 70,
+        "spRecovery": 1,
+        "moveSpeed": 1,
+        "tauntLevel": 0,
+        "massLevel": 0
+      },
+      "rangeId": "1-3",
+      "rangeGrid": [
+        [1, 1],
+        [0, 0],
+        [0, 1],
+        [-1, 1]
+      ],
+      "dmgType": "phys",
+      "attackKind": "melee",
+      "projectile": "none",
+      "canHitFly": false,
+      "trait": {
+        "desc": "无法被友方角色治疗，攻击造成群体伤害，每攻击到一个敌人回复自身50生命，最大生效数等于阻挡数",
+        "descRaw": "无法被友方角色治疗，攻击造成<@ba.kw>群体伤害</>，每攻击到一个敌人回复自身<@ba.kw>50</>生命，最大生效数等于阻挡数",
+        "bb": {
+          "value": 50
+        },
+        "bbStr": {},
+        "rangeGrid": null
+      },
+      "skill": {
+        "skillId": "skchr_weishi_3",
+        "iconId": "skchr_weishi_3",
+        "name": "终刻",
+        "level": 10,
+        "desc": "下次攻击变为一次重斩，对攻击范围内所有敌人造成相当于攻击力600%的物理伤害；若此次攻击击倒了至少一名敌人，攻击结束后立即恢复6点技力",
+        "descRaw": "下次攻击变为一次重斩，对攻击范围内所有敌人造成相当于攻击力<@ba.vup>600%</>的物理伤害；若此次攻击击倒了至少一名敌人，攻击结束后立即恢复<@ba.vup>6</>点技力",
+        "skillType": "AUTO",
+        "durationType": "NONE",
+        "duration": 0,
+        "spType": "INCREASE_WHEN_ATTACK",
+        "spCost": 6,
+        "initSp": 0,
+        "maxChargeTime": 1,
+        "increment": 1,
+        "bb": {
+          "atk_scale": 6.0,
+          "kill_sp": 6
+        },
+        "bbStr": {},
+        "rangeId": null,
+        "rangeGrid": null,
+        "prefabId": "skchr_weishi_3",
+        "trigger": {
+          "rule": "DEFAULT",
+          "rawRule": "DEFAULT",
+          "customRangeGrid": null
+        },
+        "index": 2,
+        "overrideTokenKey": null,
+        "isDefault": true
+      },
+      "skills": [
+        {
+          "skillId": "skcom_atk_up[3]",
+          "iconId": "skcom_atk_up[3]",
+          "name": "攻击力强化·γ型",
+          "level": 10,
+          "desc": "攻击力+100%",
+          "descRaw": "攻击力<@ba.vup>+100%</>",
+          "skillType": "MANUAL",
+          "durationType": "NONE",
+          "duration": 30,
+          "spType": "INCREASE_WITH_TIME",
+          "spCost": 30,
+          "initSp": 15,
+          "maxChargeTime": 1,
+          "increment": 1,
+          "bb": {
+            "atk": 1.0
+          },
+          "bbStr": {},
+          "rangeId": null,
+          "rangeGrid": null,
+          "prefabId": "skcom_atk_up",
+          "trigger": {
+            "rule": "DEFAULT",
+            "rawRule": "DEFAULT",
+            "customRangeGrid": null
+          },
+          "index": 0,
+          "overrideTokenKey": null,
+          "isDefault": false
+        },
+        {
+          "skillId": "skcom_quickattack[3]",
+          "iconId": "skcom_quickattack[3]",
+          "name": "迅捷打击·γ型",
+          "level": 10,
+          "desc": "攻击力+45%，攻击速度+45",
+          "descRaw": "攻击力<@ba.vup>+45%</>，攻击速度<@ba.vup>+45</>",
+          "skillType": "MANUAL",
+          "durationType": "NONE",
+          "duration": 35,
+          "spType": "INCREASE_WITH_TIME",
+          "spCost": 35,
+          "initSp": 15,
+          "maxChargeTime": 1,
+          "increment": 1,
+          "bb": {
+            "atk": 0.45,
+            "attack_speed": 45
+          },
+          "bbStr": {},
+          "rangeId": null,
+          "rangeGrid": null,
+          "prefabId": "skcom_quickattack",
+          "trigger": {
+            "rule": "DEFAULT",
+            "rawRule": "DEFAULT",
+            "customRangeGrid": null
+          },
+          "index": 1,
+          "overrideTokenKey": null,
+          "isDefault": false
+        },
+        {
+          "skillId": "skchr_weishi_3",
+          "iconId": "skchr_weishi_3",
+          "name": "终刻",
+          "level": 10,
+          "desc": "下次攻击变为一次重斩，对攻击范围内所有敌人造成相当于攻击力600%的物理伤害；若此次攻击击倒了至少一名敌人，攻击结束后立即恢复6点技力",
+          "descRaw": "下次攻击变为一次重斩，对攻击范围内所有敌人造成相当于攻击力<@ba.vup>600%</>的物理伤害；若此次攻击击倒了至少一名敌人，攻击结束后立即恢复<@ba.vup>6</>点技力",
+          "skillType": "AUTO",
+          "durationType": "NONE",
+          "duration": 0,
+          "spType": "INCREASE_WHEN_ATTACK",
+          "spCost": 6,
+          "initSp": 0,
+          "maxChargeTime": 1,
+          "increment": 1,
+          "bb": {
+            "atk_scale": 6.0,
+            "kill_sp": 6
+          },
+          "bbStr": {},
+          "rangeId": null,
+          "rangeGrid": null,
+          "prefabId": "skchr_weishi_3",
+          "trigger": {
+            "rule": "DEFAULT",
+            "rawRule": "DEFAULT",
+            "customRangeGrid": null
+          },
+          "index": 2,
+          "overrideTokenKey": null,
+          "isDefault": true
+        }
+      ],
+      "talents": [
+        {
+          "name": "白孔雀的来仪",
+          "desc": "每秒回复相当于自身生命上限2%的屏障，自身回复的屏障上限为自身生命上限的25%（不覆盖高于该上限的外部屏障）",
+          "descRaw": "每秒回复相当于自身生命上限<@ba.vup>2%</>的<@ba.kw>屏障</>，自身回复的屏障上限为自身生命上限的<@ba.vup>25%</>（不覆盖高于该上限的外部屏障）",
+          "bb": {
+            "shield_per_sec": 0.02,
+            "shield_cap": 0.25
+          },
+          "rangeGrid": null
+        },
+        {
+          "name": "因死就我",
+          "desc": "生命值首次降至0时保留在场并进入「共商我的死亡」：攻击范围向前扩大一格，攻击力+60%，攻击速度+30，普攻变为二连击，造成的所有伤害提升至160%，防御力与法术抗性归零且无法回血/停止收割者特性回血；二阶段从0积伤起算，累计受到相当于自身生命上限220%的实际伤害时被击倒",
+          "descRaw": "生命值首次降至0时保留在场并进入<@ba.kw>「共商我的死亡」</>：攻击范围向前扩大一格，攻击力<@ba.vup>+60%</>，攻击速度<@ba.vup>+30</>，普攻变为二连击，造成的所有伤害提升至<@ba.vup>160%</>，防御力与法术抗性归零且无法回血/停止收割者特性回血；二阶段从0积伤起算，累计受到相当于自身生命上限<@ba.vdown>220%</>的实际伤害时被击倒",
+          "bb": {
+            "range_extend": 1,
+            "atk": 0.6,
+            "attack_speed": 30,
+            "dmg_mul": 1.6,
+            "damage_cap_ratio": 2.2
+          },
+          "rangeGrid": null
+        }
+      ],
+      "tokens": []
+    }
+  },
+  "assets": {
+    "char": {
+      "avatar": "/custom-assets/char_weishi/avatar.png",
+      "portrait": "/custom-assets/char_weishi/portrait.png",
+      "chibi": {
+        "scale": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "idle": "/custom-assets/char_weishi/idle.png"
+      }
+    },
+    "skills": {
+      "skchr_weishi_3": "/custom-assets/char_weishi/skill3.png"
+    }
+  }
+}

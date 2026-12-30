@@ -46,7 +46,7 @@ export const DEFAULTS = Object.freeze({
   dp: { init: 10, perSec: 1, max: 99 },
   unite: { maxHelpers: 2, templates: { 1: 'act1autochess_escaped_single', 2: 'act1autochess_escaped_multi' } },
   timers: { infoCheck: 25, bandDraft: 50, bandTurn: 30, battleCheck: 3, spFirst: 30, spTurn: 16 },
-  bans: { FUNNY: { core: 0, addon: 1 }, NORMAL: { core: 3, addon: 4 }, HARD: { core: 3, addon: 4 }, ABYSS: { core: 3, addon: 4 } },
+  bans: { FUNNY: { core: 6, addon: 5 }, NORMAL: { core: 6, addon: 5 }, HARD: { core: 6, addon: 5 }, ABYSS: { core: 6, addon: 5 } },
   bandDraft: { skipsPerPlayer: 1, timeoutBandId: 'band_bldsk' },
   leftoverFundsKeptByBands: ['band_cannot'],
 });
@@ -137,12 +137,12 @@ export class GameData {
     const ms = this.mode.bossHpScale && typeof this.mode.bossHpScale === 'object' ? this.mode.bossHpScale : {};
     const cs = this.config.bossHpScale && typeof this.config.bossHpScale === 'object' ? this.config.bossHpScale : {};
     const pick = (k, d) => (Number.isFinite(ms[k]) && ms[k] > 0 ? ms[k] : Number.isFinite(cs[k]) && cs[k] > 0 ? cs[k] : d);
-    if (this.isSolo) return pick('solo', 0.25);
+    if (this.isSolo) return pick('solo', 0.45);
     const scaling = typeof ms.aliveScaling === 'boolean' ? ms.aliveScaling : cs.aliveScaling === true;
     const full = Math.max(1, Math.floor(pick('aliveFull', 4)));
     const n = Number(aliveCount);
     const alive = scaling && Number.isFinite(n) && n >= 1 ? Math.min(full, Math.floor(n)) : full;
-    return pick('coop', 1) * (alive / full);
+    return pick('coop', 1.8) * (alive / full);
   }
 
   /** config.titles with the tuning overrides (stat / rule per title id) merged in. */
@@ -357,13 +357,14 @@ export class GameData {
     return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null;
   }
 
-  /** Official enemy multipliers of round r (config enemyScale: the PRTS table + 终极 speed ×1.15 from R3). */
+  /** Official enemy multipliers of round r (config enemyScale: the PRTS table + 终极 speed ×1.15 from R3, scaled ×1.8 ATK/HP, ×1.2 DEF). */
   baseEnemyScale(r) {
     const e = this.mode.enemyScale && this.mode.enemyScale[String(r)];
-    if (!e || typeof e !== 'object') return { hpMul: 1, atkMul: 1, speedMul: 1 };
+    if (!e || typeof e !== 'object') return { hpMul: 1.8, atkMul: 1.8, defMul: 1.2, speedMul: 1 };
     return {
-      hpMul: Math.max(0.01, numOr(e.hp, 1)),
-      atkMul: Math.max(0, numOr(e.atk, 1)),
+      hpMul: Math.max(0.01, numOr(e.hp, 1.8)),
+      atkMul: Math.max(0, numOr(e.atk, 1.8)),
+      defMul: Math.max(0, numOr(e.def, 1.2)),
       speedMul: Math.max(0.01, numOr(e.speed, 1)),
     };
   }

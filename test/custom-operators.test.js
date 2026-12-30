@@ -175,6 +175,7 @@ test('runtime crash isolation: throwing custom kit factory or throwing onHit/onT
 
 test('Phase 1 end-to-end: placeholder custom operator grants to bench, merges, syncs server/browser combat, and hot-reloads', async () => {
   // Copy custom/char_custom_demo into a temp customDir so we can also test modifying kit.js + POST /api/dev/custom/reload
+  const originalChessText = fs.readFileSync(path.join(DEFAULT_CUSTOM_DIR, '..', 'data', 'chess.json'), 'utf8');
   const tmpCustom = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-custom-p1-'));
   try {
     fs.cpSync(DEFAULT_CUSTOM_DIR, tmpCustom, { recursive: true });
@@ -199,12 +200,12 @@ test('Phase 1 end-to-end: placeholder custom operator grants to bench, merges, s
       });
       assert.equal(blockedRes.status, 403);
 
-      // B. /data/chess.json & /data/assets.json serve merged custom operator while disk data/chess.json stays 266 records
+      // B. HTTP serves custom records without modifying the current installed data.
       const diskChess = JSON.parse(fs.readFileSync(path.join( DEFAULT_CUSTOM_DIR, '..', 'data', 'chess.json'), 'utf8'));
-      assert.equal(Object.keys(diskChess).length, 266, 'original data/chess.json on disk is 100% untouched');
+      assert.equal(fs.readFileSync(path.join(DEFAULT_CUSTOM_DIR, '..', 'data', 'chess.json'), 'utf8'), originalChessText, 'installed data/chess.json is untouched');
 
       const httpChess = await (await fetch(`${srv.url}/data/chess.json`)).json();
-      assert.equal(Object.keys(httpChess).length, 268, 'HTTP /data/chess.json includes _a and _b custom records');
+      assert.equal(Object.keys(httpChess).length, Object.keys(diskChess).length + 2, 'HTTP /data/chess.json includes _a and _b custom records');
       assert.equal(httpChess.chess_custom_demo_a.name, '星芒');
 
       const httpAssets = await (await fetch(`${srv.url}/data/assets.json`)).json();
@@ -448,6 +449,7 @@ test('Phase 2 editor workflow: /dev/editor.{html,js} local guard, GIF upload-ass
   const editorJsSrc = fs.readFileSync(path.join(DEFAULT_CUSTOM_DIR, '..', 'public', 'dev', 'editor.js'), 'utf8');
   assert.equal(validateModuleSyntax(editorJsSrc).ok, true, 'public/dev/editor.js is valid ESM');
 
+  const originalChessText = fs.readFileSync(path.join(DEFAULT_CUSTOM_DIR, '..', 'data', 'chess.json'), 'utf8');
   const tmpCustom = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-custom-p2-'));
   const tmpPublic = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-pub-p2-'));
   try {

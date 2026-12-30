@@ -1712,6 +1712,7 @@ export function itemTarget(m, ps, item, ctx = context(m, ps)) {
   const byVal = (list, dir = -1) => list.slice().sort((a, b) => dir * (val(a) - val(b)) || a.uid - b.uid);
   const rel = (p) => { let r = 0; for (const b of chessRec(m, p.id)?.bonds || []) r += b === ctx.focus ? 3 : b === ctx.second ? 2 : ps.bonds[b] && ps.bonds[b].active ? 1 : 0; return r; };
   switch (key) {
+    case 'equip_tier_recr_gift':
     case 'use_equip_recruit_new_char_and_give_char_to_player_most_bond': {
       // a bench single of the highest tier (a pick of two of its tier), else the weakest deployed normal operator
       const counts = copyCounts(m, ps);
@@ -1719,6 +1720,7 @@ export function itemTarget(m, ps, item, ctx = context(m, ps)) {
         .sort((a, b) => (chessRec(m, b.id)?.tier || 0) - (chessRec(m, a.id)?.tier || 0) || val(a) - val(b) || a.uid - b.uid);
       return bench[0] || byVal(deployed.filter(normal), 1)[0] || null;
     }
+    case 'use_equip_reward_same_tier':
     case 'use_equip_reward_char_chess': {
       const counts = copyCounts(m, ps);
       const pair = owned.filter((p) => normal(p) && (counts.get(gd.baseIdOf(p.id)) || 0) + 1 >= mergeNeed(m, gd.baseIdOf(p.id)))
@@ -1732,6 +1734,17 @@ export function itemTarget(m, ps, item, ctx = context(m, ps)) {
       return byVal(deployed.filter(normal))[0] || byVal(owned.filter(normal))[0] || null;
     case 'char_chess_transformation_equip':
       return cellTarget(m, ps, ctx);
+    case 'equip_destory_gain_coin': {
+      // 定期存折: hold until it has grown at least 2 rounds (or late game)
+      const grown = Number(ps.counters[`passbook:${item.uid}`]) || 0;
+      const baseVal = Number(rec.params?.value) || 0;
+      if (baseVal + grown < 2 && m.round < gd.lastRound - 1) return null;
+      break;
+    }
+    case 'use_equip_bond_layer':
+    case 'equip_destory_first_bond_char':
+    case 'use_equip_spe_goods_first_bond':
+    case 'equip_use_main_bond':
     case 'use_equip_reward_char_chess_bond_layer':
     case 'use_equip_reward_char_chess_with_same_bond':
     case 'use_equip_reward_special_goods_char_chess':
